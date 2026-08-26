@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { CategoryNav } from "@/components/category-nav";
-import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
 import { top100, type TorrentSummary } from "@/lib/apibay";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
@@ -13,7 +14,8 @@ export default async function HomePage() {
   let failed = false;
   try {
     previews = (await top100("all")).slice(0, 10);
-  } catch {
+  } catch (error) {
+    console.error("[apibay]", error);
     failed = true;
   }
 
@@ -36,7 +38,11 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="mt-4">
-          {failed ? <ErrorState /> : <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />}
+          {failed ? (
+            <BrowserListingFallback kind="trending" category="all" generatedAt={generatedAt} />
+          ) : (
+            <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />
+          )}
         </div>
       </section>
     </div>

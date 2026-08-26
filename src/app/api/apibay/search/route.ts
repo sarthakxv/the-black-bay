@@ -1,0 +1,21 @@
+import { search } from "@/lib/apibay";
+import { ALL_CATEGORY, isValidCategory } from "@/lib/categories";
+
+export const runtime = "edge";
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const query = searchParams.get("q")?.trim() ?? "";
+  if (!query) return Response.json({ error: "missing q" }, { status: 400 });
+
+  const rawCat = Number.parseInt(searchParams.get("cat") ?? "", 10);
+  const category = isValidCategory(rawCat) ? rawCat : ALL_CATEGORY;
+
+  try {
+    return Response.json(await search(query, category));
+  } catch (error) {
+    console.error("[apibay/search]", error);
+    return Response.json({ error: "upstream unavailable" }, { status: 502 });
+  }
+}

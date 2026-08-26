@@ -80,5 +80,6 @@ describe("fetchJson", () => {
     await fetchJson("https://x.test/", schema, options);
     const init = fetchMock.mock.calls[0][1];
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.cache).toBe("no-store");
   });
 });

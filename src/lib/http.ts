@@ -44,6 +44,7 @@ export async function fetchJson<T>(
       response = await fetch(url, {
         signal: AbortSignal.timeout(options.timeoutMs),
         headers: { accept: "application/json" },
+        cache: "no-store",
       });
     } catch (cause) {
       lastError = new ApiError(`network error for ${url}`, undefined, { cause });

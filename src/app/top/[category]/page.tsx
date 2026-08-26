@@ -3,6 +3,7 @@ import { TopPageContent } from "@/components/top-page-content";
 import { categoryLabel, isValidCategory } from "@/lib/categories";
 import { top100, type TorrentSummary } from "@/lib/apibay";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Top 100" };
@@ -21,7 +22,8 @@ export default async function TopCategoryPage({ params }: Props) {
   let failed = false;
   try {
     torrents = await top100(valid ? code : "all");
-  } catch {
+  } catch (error) {
+    console.error("[apibay]", error);
     failed = true;
   }
 

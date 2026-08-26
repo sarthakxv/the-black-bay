@@ -1,8 +1,8 @@
 import { RefreshCw } from "lucide-react";
+import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { CategoryNav } from "@/components/category-nav";
-import { ErrorState } from "@/components/error-state";
 import { TorrentList } from "@/components/torrent-list";
-import { buildMagnetUri, type TorrentSummary } from "@/lib/apibay";
+import { buildMagnetUri, type TorrentSummary } from "@/lib/torrent-model";
 
 export function TopPageContent({
   title,
@@ -37,7 +37,7 @@ export function TopPageContent({
       </div>
       <div className="mt-1">
         {failed ? (
-          <ErrorState />
+          <BrowserListingFallback kind="top" category={activeCode ?? "all"} generatedAt={generatedAt} />
         ) : (
           <TorrentList
             torrents={torrents}

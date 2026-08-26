@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ErrorState } from "@/components/error-state";
+import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
 import { search, type TorrentSummary } from "@/lib/apibay";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Search" };
@@ -34,7 +35,8 @@ export default async function SearchPage({ searchParams }: Props) {
   let failed = false;
   try {
     results = await search(query, category);
-  } catch {
+  } catch (error) {
+    console.error("[apibay]", error);
     failed = true;
   }
   return (
@@ -42,12 +44,23 @@ export default async function SearchPage({ searchParams }: Props) {
       <SearchBar defaultQuery={query} defaultCategory={category} />
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
         <h1 className="text-[22px] font-semibold text-balance">Results for “{query}”</h1>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
-          {results.length} {results.length === 1 ? "result" : "results"}
-        </span>
+        {failed ? null : (
+          <span className="text-[11px] tabular-nums text-muted-foreground">
+            {results.length} {results.length === 1 ? "result" : "results"}
+          </span>
+        )}
       </div>
       {failed ? (
-        <div className="mt-4"><ErrorState /></div>
+        <div className="mt-4">
+          <BrowserListingFallback
+            kind="search"
+            category={category}
+            generatedAt={generatedAt}
+            paginationBase={`/search?q=${encodeURIComponent(query)}&cat=${category}`}
+            page={requestedPage}
+            query={query}
+          />
+        </div>
       ) : results.length === 0 ? (
         <div className="py-8">
           <p className="font-medium">No torrents found for “{query}”</p>

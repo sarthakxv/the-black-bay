@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildMagnetUri, details, search, top100, type TorrentSummary } from "./apibay";
+import { buildMagnetUri, details, listingsFromPayload, search, top100, type TorrentSummary } from "./apibay";
 
 // q.php shape: numeric fields as STRINGS (smoke test quirk #3)
 const stringRow = {
@@ -100,6 +100,19 @@ describe("search", () => {
     const results = await search("junk-row-probe");
     expect(results).toHaveLength(1);
     expect(results[0].id).toBe(59191690);
+  });
+});
+
+describe("listingsFromPayload", () => {
+  it("normalizes precompiled rows without fetching", () => {
+    const results = listingsFromPayload([numericRow]);
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(83970962);
+    expect(results[0].infoHash).toBe("9D86667F49F42712909C2888D346B37A17C44191");
+  });
+
+  it("rejects non-array payloads", () => {
+    expect(() => listingsFromPayload({ error: true })).toThrow();
   });
 });
 

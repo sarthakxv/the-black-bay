@@ -19,7 +19,7 @@ function listEnv(name: string, fallback: string[]): string[] {
 }
 
 export const config = {
-  apibayBaseUrl: process.env.APIBAY_BASE_URL ?? "https://apibay.org",
+  apibayBaseUrl: process.env.APIBAY_BASE_URL || "https://apibay.org",
   apiTimeoutMs: intEnv("API_TIMEOUT_MS", 8000),
   apiRetries: intEnv("API_RETRIES", 2),
   cacheTtlListingsMs: intEnv("CACHE_TTL_LISTINGS_MS", 600_000),
