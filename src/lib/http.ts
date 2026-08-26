@@ -1,0 +1,68 @@
+import type { ZodType } from "zod";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const RETRYABLE_STATUSES = new Set([403, 408, 429, 500, 502, 503, 504]);
+
+export interface FetchJsonOptions {
+  timeoutMs: number;
+  /** additional attempts after the first failure */
+  retries: number;
+  /** injectable for tests; defaults to real setTimeout */
+  delayFn?: (ms: number) => Promise<void>;
+}
+
+function backoffMs(attempt: number): number {
+  return 300 * 2 ** attempt + Math.floor(Math.random() * 150);
+}
+
+const defaultDelay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export async function fetchJson<T>(
+  url: string,
+  schema: ZodType<T>,
+  options: FetchJsonOptions,
+): Promise<T> {
+  const delay = options.delayFn ?? defaultDelay;
+  let lastError: Error = new ApiError(`request to ${url} never completed`);
+
+  for (let attempt = 0; attempt <= options.retries; attempt += 1) {
+    if (attempt > 0) await delay(backoffMs(attempt - 1));
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        signal: AbortSignal.timeout(options.timeoutMs),
+        headers: { accept: "application/json" },
+      });
+    } catch {
+      lastError = new ApiError(`network error for ${url}`);
+      continue;
+    }
+
+    if (!response.ok) {
+      lastError = new ApiError(`HTTP ${response.status} for ${url}`, response.status);
+      if (!RETRYABLE_STATUSES.has(response.status)) throw lastError;
+      continue;
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new ApiError(`non-JSON response for ${url}`);
+    }
+
+    return schema.parse(payload);
+  }
+
+  throw lastError;
+}
