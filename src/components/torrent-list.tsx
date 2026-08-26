@@ -8,6 +8,12 @@ import { TorrentTable, type TableVariant } from "@/components/torrent-table";
 import type { TorrentSummary } from "@/lib/apibay";
 import { filterTorrents, QUICK_FILTERS } from "@/lib/filter-torrents";
 import { paginate } from "@/lib/paginate";
+import {
+  DEFAULT_TORRENT_SORT,
+  sortTorrents,
+  toggleTorrentSort,
+  type TorrentSort,
+} from "@/lib/sort-torrents";
 
 export function TorrentList({
   torrents,
@@ -26,13 +32,19 @@ export function TorrentList({
 }) {
   const [keyword, setKeyword] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const [sort, setSort] = useState<TorrentSort>(DEFAULT_TORRENT_SORT);
 
   const filtered = useMemo(
     () => filterTorrents(torrents, keyword, tags),
     [torrents, keyword, tags],
   );
-  const paginated = paginationBase ? paginate(filtered, page) : null;
-  const visible = paginated?.items ?? filtered;
+  const sorted = useMemo(() => sortTorrents(filtered, sort), [filtered, sort]);
+  const paginated = paginationBase ? paginate(sorted, page) : null;
+  const visible = paginated?.items ?? sorted;
+  const originalRankById = useMemo(
+    () => new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
+    [torrents],
+  );
   const filtering = keyword.trim() !== "" || tags.length > 0;
 
   function toggleTag(tag: string): void {
@@ -123,7 +135,15 @@ export function TorrentList({
         </div>
       ) : (
         <>
-          <TorrentTable torrents={visible} variant={variant} generatedAt={generatedAt} magnetById={magnetById} />
+          <TorrentTable
+            torrents={visible}
+            variant={variant}
+            generatedAt={generatedAt}
+            magnetById={magnetById}
+            sort={sort}
+            onSort={(key) => setSort((current) => toggleTorrentSort(current, key))}
+            originalRankById={originalRankById}
+          />
           {paginationBase && paginated ? (
             <Pagination
               base={paginationBase}

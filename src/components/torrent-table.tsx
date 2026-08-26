@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, ExternalLink, Magnet } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Magnet } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -14,55 +14,40 @@ import {
 import { categoryLeafLabel } from "@/lib/categories";
 import { formatDateLong, formatRelativeAge, formatSize, formatTorrentTitle } from "@/lib/format";
 import type { TorrentSummary } from "@/lib/apibay";
+import type { TorrentSort, TorrentSortKey } from "@/lib/sort-torrents";
 import { cn } from "@/lib/utils";
 
 export type TableVariant = "trending" | "ranking" | "results";
-type SortKey = "category" | "size" | "seeders" | "leechers" | "age";
-type SortDirection = "asc" | "desc";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
-function compareTorrents(a: TorrentSummary, b: TorrentSummary, key: SortKey): number {
-  switch (key) {
-    case "category":
-      return categoryLeafLabel(a.category).localeCompare(categoryLeafLabel(b.category));
-    case "size":
-      return a.sizeBytes - b.sizeBytes;
-    case "seeders":
-      return a.seeders - b.seeders;
-    case "leechers":
-      return a.leechers - b.leechers;
-    case "age":
-      return a.addedUnix - b.addedUnix;
-  }
-}
-
 function SortLabel({
   label,
+  accessibleLabel,
   sortKey,
-  activeKey,
-  direction,
+  sort,
   onSort,
 }: {
   label: string;
-  sortKey: SortKey;
-  activeKey: SortKey | null;
-  direction: SortDirection | null;
-  onSort: (key: SortKey) => void;
+  accessibleLabel: string;
+  sortKey: TorrentSortKey;
+  sort: TorrentSort;
+  onSort: (key: TorrentSortKey) => void;
 }) {
-  const active = activeKey === sortKey;
-  const Icon = active ? (direction === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  const active = sort.key === sortKey;
+  const Icon = sort.direction === "asc" ? ArrowUp : ArrowDown;
   return (
     <button
       type="button"
       onClick={() => onSort(sortKey)}
+      aria-label={`Sort by ${accessibleLabel}`}
       className={cn(
         "inline-flex h-8 items-center gap-1 text-[10px] font-semibold uppercase text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground",
         active && "text-foreground",
       )}
     >
       {label}
-      <Icon className="size-3" strokeWidth={1.75} />
+      {active ? <Icon aria-hidden="true" className="size-3" strokeWidth={1.75} /> : null}
     </button>
   );
 }
@@ -133,51 +118,30 @@ export function TorrentTable({
   variant = "results",
   generatedAt,
   magnetById = {},
+  sort,
+  onSort,
+  originalRankById,
 }: {
   torrents: TorrentSummary[];
   variant?: TableVariant;
   generatedAt: number;
   magnetById?: Record<number, string>;
+  sort?: TorrentSort;
+  onSort?: (key: TorrentSortKey) => void;
+  originalRankById?: ReadonlyMap<number, number>;
 }) {
-  const [sortKey, setSortKey] = useState<SortKey | null>(null);
-  const [direction, setDirection] = useState<SortDirection | null>(null);
-  const sortable = variant === "ranking";
+  const sortable = sort !== undefined && onSort !== undefined;
   const ranked = variant === "trending" || variant === "ranking";
-  const displaySortKey = sortKey ?? (sortable ? "seeders" : null);
-  const displayDirection = direction ?? (sortable ? "desc" : null);
 
-  function ariaSort(key: SortKey): "ascending" | "descending" | "none" {
-    if (displaySortKey !== key) return "none";
-    return displayDirection === "asc" ? "ascending" : "descending";
+  function ariaSort(key: TorrentSortKey): "ascending" | "descending" | "none" {
+    if (!sort || sort.key !== key) return "none";
+    return sort.direction === "asc" ? "ascending" : "descending";
   }
-
-  const rows = useMemo(() => {
-    if (!displaySortKey || !displayDirection) return torrents;
-    return torrents
-      .map((torrent, index) => ({ torrent, index }))
-      .sort((a, b) => {
-        const result = compareTorrents(a.torrent, b.torrent, displaySortKey);
-        return (displayDirection === "asc" ? result : -result) || a.index - b.index;
-      })
-      .map(({ torrent }) => torrent);
-  }, [displayDirection, displaySortKey, torrents]);
 
   const originalRank = useMemo(
-    () => new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
-    [torrents],
+    () => originalRankById ?? new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
+    [originalRankById, torrents],
   );
-
-  function cycleSort(key: SortKey): void {
-    if (sortKey !== key) {
-      setSortKey(key);
-      setDirection("asc");
-    } else if (direction === "asc") {
-      setDirection("desc");
-    } else {
-      setSortKey(null);
-      setDirection(null);
-    }
-  }
 
   return (
     <div>
@@ -190,36 +154,24 @@ export function TorrentTable({
             <TableRow className="hover:bg-transparent">
               {ranked ? <TableHead className="hidden w-[4%] xl:table-cell">#</TableHead> : null}
               <TableHead className={ranked ? "w-[52%] xl:w-[44%]" : "w-[52%]"}>Name</TableHead>
-              <TableHead aria-sort={sortable ? ariaSort("category") : undefined} className="hidden w-[15%] xl:table-cell">
-                {sortable ? (
-                  <SortLabel label="Category" sortKey="category" activeKey={displaySortKey} direction={displayDirection} onSort={cycleSort} />
-                ) : "Category"}
-              </TableHead>
+              <TableHead className="hidden w-[15%] xl:table-cell">Category</TableHead>
               <TableHead aria-sort={sortable ? ariaSort("size") : undefined} className="w-[14%] text-right xl:w-[9%]">
-                {sortable ? (
-                  <SortLabel label="Size" sortKey="size" activeKey={displaySortKey} direction={displayDirection} onSort={cycleSort} />
+                {sort && onSort ? (
+                  <SortLabel label="Size" accessibleLabel="size" sortKey="size" sort={sort} onSort={onSort} />
                 ) : "Size"}
               </TableHead>
               <TableHead aria-sort={sortable ? ariaSort("seeders") : undefined} className="w-[12%] text-right xl:w-[8%]">
-                {sortable ? (
-                  <SortLabel label="SE" sortKey="seeders" activeKey={displaySortKey} direction={displayDirection} onSort={cycleSort} />
+                {sort && onSort ? (
+                  <SortLabel label="SE" accessibleLabel="seeders" sortKey="seeders" sort={sort} onSort={onSort} />
                 ) : <abbr title="Seeders">SE</abbr>}
               </TableHead>
-              <TableHead aria-sort={sortable ? ariaSort("leechers") : undefined} className="w-[12%] text-right xl:w-[8%]">
-                {sortable ? (
-                  <SortLabel label="LE" sortKey="leechers" activeKey={displaySortKey} direction={displayDirection} onSort={cycleSort} />
-                ) : <abbr title="Leechers">LE</abbr>}
-              </TableHead>
-              <TableHead aria-sort={sortable ? ariaSort("age") : undefined} className="hidden w-[9%] text-right xl:table-cell">
-                {sortable ? (
-                  <SortLabel label="Age" sortKey="age" activeKey={displaySortKey} direction={displayDirection} onSort={cycleSort} />
-                ) : "Added"}
-              </TableHead>
+              <TableHead className="w-[12%] text-right xl:w-[8%]"><abbr title="Leechers">LE</abbr></TableHead>
+              <TableHead className="hidden w-[9%] text-right xl:table-cell">Added</TableHead>
               {variant === "ranking" ? <TableHead className="w-[10%] text-right">Actions</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((torrent) => (
+            {torrents.map((torrent) => (
               <TableRow key={torrent.id} className="group h-11">
                 {ranked ? (
                   <TableCell className="hidden text-[11px] tabular-nums text-muted-foreground xl:table-cell">
@@ -266,7 +218,7 @@ export function TorrentTable({
       </div>
 
       <ol className="divide-y divide-rule border-y border-rule md:hidden">
-        {rows.map((torrent) => (
+        {torrents.map((torrent) => (
           <li key={torrent.id} className="py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
