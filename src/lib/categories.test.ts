@@ -25,6 +25,7 @@ describe("categories", () => {
   it("labels subcategories as Group › Sub", () => {
     expect(categoryLabel(207)).toBe("Video › HD Movies");
     expect(categoryLabel(200)).toBe("Video");
+    expect(categoryLabel(ALL_CATEGORY)).toBe("All");
     expect(categoryLabel(99999)).toBe("Unknown");
   });
 });

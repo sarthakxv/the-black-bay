@@ -93,15 +93,16 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   },
 ];
 
-const LABELS = new Map<number, string>(
-  CATEGORY_GROUPS.flatMap((group) => [
+const LABELS = new Map<number, string>([
+  [ALL_CATEGORY, "All"],
+  ...CATEGORY_GROUPS.flatMap((group) => [
     [group.code, group.name] as const,
     ...group.subcategories.map((sub) => [sub.code, `${group.name} › ${sub.name}`] as const),
   ]),
-);
+]);
 
 export function isValidCategory(code: number): boolean {
-  return code === ALL_CATEGORY || LABELS.has(code);
+  return LABELS.has(code);
 }
 
 export function categoryLabel(code: number): string {
