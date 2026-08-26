@@ -38,7 +38,7 @@ const summarySchema = z.object({
   added: z.coerce.number(),
   username: z.string(),
   status: z.string().optional(),
-  imdb: z.string().optional(),
+  imdb: z.string().nullish(),
 });
 
 const summaryArraySchema = z.array(summarySchema);

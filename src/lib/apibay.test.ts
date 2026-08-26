@@ -127,6 +127,20 @@ describe("details", () => {
     await details(12345678);
     expect(fetchMock.mock.calls[0][0]).toContain("/t.php?id=12345678");
   });
+
+  it("accepts null imdb from t.php and omits it from the domain model", async () => {
+    // Unique id: module-level caches persist across tests in this file.
+    const nullImdbId = 98765432;
+    stubFetchOnce({
+      ...numericRow,
+      id: nullImdbId,
+      imdb: null,
+      descr: "<p>Details</p>",
+    });
+    const detail = await details(nullImdbId);
+    expect(detail.imdb).toBeUndefined();
+    expect(detail.descrHtml).toBe("<p>Details</p>");
+  });
 });
 
 describe("buildMagnetUri", () => {
