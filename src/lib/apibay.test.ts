@@ -93,6 +93,14 @@ describe("search", () => {
     stubFetchOnce([sentinelRow]);
     await expect(search("nothing-here")).resolves.toEqual([]);
   });
+
+  it("keeps valid rows when one junk row fails schema", async () => {
+    // Unique query: module-level caches persist across tests in this file.
+    stubFetchOnce([{ junk: true }, stringRow]);
+    const results = await search("junk-row-probe");
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(59191690);
+  });
 });
 
 describe("top100", () => {
@@ -147,7 +155,7 @@ describe("buildMagnetUri", () => {
   it("builds a magnet with xt, dn, and default trackers", () => {
     const magnet = buildMagnetUri({ infoHash: "ABC123", name: "Some Torrent (2026)" });
     expect(magnet.startsWith("magnet:?")).toBe(true);
-    expect(magnet).toContain("xt=urn%3Abtih%3AABC123");
+    expect(magnet).toContain("xt=urn:btih:ABC123");
     expect(magnet).toContain("dn=Some%20Torrent%20(2026)");
     expect((magnet.match(/&tr=/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });

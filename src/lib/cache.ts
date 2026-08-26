@@ -41,7 +41,11 @@ export class TTLCache<V> {
       this.set(key, fresh, ttlMs);
       return fresh;
     } catch (error) {
-      if (cached.stale) return cached.value as V;
+      if (cached.stale) {
+        // Short retry TTL so stale fallbacks do not re-hit upstream every request.
+        this.set(key, cached.value as V, 30_000);
+        return cached.value as V;
+      }
       throw error;
     }
   }

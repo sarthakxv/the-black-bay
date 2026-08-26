@@ -62,6 +62,26 @@ describe("TTLCache", () => {
     expect(served).toBe("old");
   });
 
+  it("withCache does not re-hit the fetcher within the stale retry TTL", async () => {
+    const clock = mockClock();
+    const cache = new TTLCache<string>(clock.now);
+    await cache.withCache("k", 100, async () => "old");
+    clock.advance(200);
+
+    let calls = 0;
+    const failing = async () => {
+      calls += 1;
+      throw new Error("upstream down");
+    };
+
+    await cache.withCache("k", 100, failing);
+    clock.advance(29_999);
+    const second = await cache.withCache("k", 100, failing);
+
+    expect(calls).toBe(1);
+    expect(second).toBe("old");
+  });
+
   it("withCache rethrows when there is nothing stale to fall back on", async () => {
     const cache = new TTLCache<string>(mockClock().now);
     await expect(cache.withCache("k", 100, async () => {

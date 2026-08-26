@@ -7,8 +7,9 @@ describe("sanitizeDescription", () => {
   });
 
   it("strips event handler attributes", () => {
-    expect(sanitizeDescription('<img src="https://x.test/a.jpg" onerror="alert(1)">'))
-      .toBe('<img src="https://x.test/a.jpg" />');
+    const out = sanitizeDescription('<img src="https://x.test/a.jpg" onerror="alert(1)">');
+    expect(out).not.toContain("onerror");
+    expect(out).not.toMatch(/<img[^>]+src=/i);
   });
 
   it("keeps benign formatting markup", () => {

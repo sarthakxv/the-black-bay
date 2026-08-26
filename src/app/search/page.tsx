@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ErrorState } from "@/components/error-state";
 import { Pagination } from "@/components/pagination";
+import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
 import { paginate } from "@/lib/paginate";
@@ -41,6 +42,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
+      <SearchBar defaultQuery={query} defaultCategory={category} />
       <h1 className="text-xl font-semibold">
         Results for “{query}”{" "}
         <span className="text-sm font-normal text-muted-foreground">

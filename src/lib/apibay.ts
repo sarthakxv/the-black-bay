@@ -41,7 +41,7 @@ const summarySchema = z.object({
   imdb: z.string().nullish(),
 });
 
-const summaryArraySchema = z.array(summarySchema);
+const unknownArraySchema = z.array(z.unknown());
 
 const detailSchema = summarySchema.extend({ descr: z.string() });
 
@@ -64,6 +64,16 @@ function toSummary(raw: RawSummary): TorrentSummary {
   };
 }
 
+function parseSummaries(payload: unknown[]): TorrentSummary[] {
+  // Per-row safeParse: one malformed upstream row must not destroy the listing.
+  const summaries: TorrentSummary[] = [];
+  for (const item of payload) {
+    const parsed = summarySchema.safeParse(item);
+    if (parsed.success) summaries.push(toSummary(parsed.data));
+  }
+  return summaries;
+}
+
 function isSentinelRow(summary: TorrentSummary): boolean {
   // Smoke test quirk #1: q.php returns a fake row instead of [] on no results.
   return summary.id === 0 || summary.name === "No results returned";
@@ -81,8 +91,8 @@ export async function search(query: string, category: number = ALL_CATEGORY): Pr
   const key = `${query}:${category}`;
   return searchCache.withCache(key, config.cacheTtlListingsMs, async () => {
     const url = `${config.apibayBaseUrl}/q.php?q=${encodeURIComponent(query)}&cat=${category}`;
-    const rows = await fetchJson(url, summaryArraySchema, requestOptions());
-    return rows.map(toSummary).filter((row) => !isSentinelRow(row));
+    const payload = await fetchJson(url, unknownArraySchema, requestOptions());
+    return parseSummaries(payload).filter((row) => !isSentinelRow(row));
   });
 }
 
@@ -90,8 +100,8 @@ export async function top100(category: number | "all" = "all"): Promise<TorrentS
   const key = `top:${category}`;
   return topCache.withCache(key, config.cacheTtlListingsMs, async () => {
     const url = `${config.apibayBaseUrl}/precompiled/data_top100_${category}.json`;
-    const rows = await fetchJson(url, summaryArraySchema, requestOptions());
-    return rows.map(toSummary);
+    const payload = await fetchJson(url, unknownArraySchema, requestOptions());
+    return parseSummaries(payload);
   });
 }
 
@@ -108,9 +118,9 @@ export async function details(id: number): Promise<TorrentDetail> {
 export function buildMagnetUri(torrent: Pick<TorrentSummary, "infoHash" | "name">): string {
   // Manual encoding, not URLSearchParams: magnets conventionally use %20,
   // while URLSearchParams would emit '+' for spaces in dn.
-  // Tests require xt URN encoding via encodeURIComponent (colons as %3A).
+  // xt is literal urn:btih:{hash}; dn and tr use encodeURIComponent.
   const trackers = config.magnetTrackers
     .map((tracker) => `&tr=${encodeURIComponent(tracker)}`)
     .join("");
-  return `magnet:?xt=${encodeURIComponent(`urn:btih:${torrent.infoHash}`)}&dn=${encodeURIComponent(torrent.name)}${trackers}`;
+  return `magnet:?xt=urn:btih:${torrent.infoHash}&dn=${encodeURIComponent(torrent.name)}${trackers}`;
 }
