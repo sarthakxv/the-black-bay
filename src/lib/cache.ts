@@ -1,0 +1,48 @@
+export interface CacheLookup<V> {
+  hit: boolean;
+  /** true when the entry exists but is past its TTL */
+  stale: boolean;
+  value?: V;
+}
+
+interface Entry<V> {
+  value: V;
+  expiresAt: number;
+}
+
+export class TTLCache<V> {
+  private store = new Map<string, Entry<V>>();
+
+  constructor(private now: () => number = Date.now) {}
+
+  get(key: string): CacheLookup<V> {
+    const entry = this.store.get(key);
+    if (!entry) return { hit: false, stale: false };
+    if (entry.expiresAt > this.now()) {
+      return { hit: true, stale: false, value: entry.value };
+    }
+    return { hit: false, stale: true, value: entry.value };
+  }
+
+  set(key: string, value: V, ttlMs: number): void {
+    this.store.set(key, { value, expiresAt: this.now() + ttlMs });
+  }
+
+  /**
+   * Returns the cached value on fresh hit; otherwise calls fetcher, caches,
+   * and returns. If fetcher throws and an expired-but-present value exists,
+   * serves that stale value instead of failing.
+   */
+  async withCache(key: string, ttlMs: number, fetcher: () => Promise<V>): Promise<V> {
+    const cached = this.get(key);
+    if (cached.hit) return cached.value as V;
+    try {
+      const fresh = await fetcher();
+      this.set(key, fresh, ttlMs);
+      return fresh;
+    } catch (error) {
+      if (cached.stale) return cached.value as V;
+      throw error;
+    }
+  }
+}
