@@ -49,6 +49,15 @@ describe("fetchJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3); // initial + 2 retries
   });
 
+  it("surfaces ApiError with status after exhausting retries on retryable statuses", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({}, 503));
+    vi.stubGlobal("fetch", fetchMock);
+    const error = await fetchJson("https://x.test/", schema, options).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(503);
+    expect(fetchMock).toHaveBeenCalledTimes(3); // initial + 2 retries
+  });
+
   it("rejects HTML bodies without retrying", async () => {
     const fetchMock = vi.fn(async () =>
       new Response("<html>challenge page</html>", { status: 200 }),

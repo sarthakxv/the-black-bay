@@ -4,9 +4,11 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    options?: { cause?: unknown },
   ) {
     super(message);
     this.name = "ApiError";
+    if (options?.cause !== undefined) this.cause = options.cause;
   }
 }
 
@@ -43,14 +45,15 @@ export async function fetchJson<T>(
         signal: AbortSignal.timeout(options.timeoutMs),
         headers: { accept: "application/json" },
       });
-    } catch {
-      lastError = new ApiError(`network error for ${url}`);
+    } catch (cause) {
+      lastError = new ApiError(`network error for ${url}`, undefined, { cause });
       continue;
     }
 
     if (!response.ok) {
       lastError = new ApiError(`HTTP ${response.status} for ${url}`, response.status);
       if (!RETRYABLE_STATUSES.has(response.status)) throw lastError;
+      await response.body?.cancel();
       continue;
     }
 
