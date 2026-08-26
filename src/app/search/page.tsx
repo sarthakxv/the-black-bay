@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ErrorState } from "@/components/error-state";
-import { Pagination } from "@/components/pagination";
 import { SearchBar } from "@/components/search-bar";
-import { TorrentTable } from "@/components/torrent-table";
+import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
-import { paginate } from "@/lib/paginate";
 import { search, type TorrentSummary } from "@/lib/apibay";
 
 export const dynamic = "force-dynamic";
@@ -38,28 +36,27 @@ export default async function SearchPage({ searchParams }: Props) {
   } catch {
     failed = true;
   }
-  const paginated = paginate(results, requestedPage);
-
   return (
     <div className="space-y-6">
       <SearchBar defaultQuery={query} defaultCategory={category} />
       <h1 className="text-xl font-semibold">
         Results for “{query}”{" "}
         <span className="text-sm font-normal text-muted-foreground">
-          ({paginated.totalItems} found)
+          ({results.length} found)
         </span>
       </h1>
       {failed ? (
         <ErrorState />
-      ) : paginated.totalItems === 0 ? (
+      ) : results.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">
           Nothing found. Try a different query.
         </p>
       ) : (
-        <>
-          <TorrentTable torrents={paginated.items} />
-          <Pagination base={`/search?q=${encodeURIComponent(query)}&cat=${category}`} page={paginated.page} totalPages={paginated.totalPages} />
-        </>
+        <TorrentList
+          torrents={results}
+          paginationBase={`/search?q=${encodeURIComponent(query)}&cat=${category}`}
+          page={requestedPage}
+        />
       )}
     </div>
   );

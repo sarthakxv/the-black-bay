@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CopyMagnetButton } from "@/components/copy-magnet-button";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/error-state";
 import { buildMagnetUri, details, type TorrentDetail } from "@/lib/apibay";
 import { categoryLabel } from "@/lib/categories";
@@ -63,7 +64,12 @@ export default async function TorrentDetailPage({ params }: Props) {
             </a>
           )}
         </div>
-        <CopyMagnetButton magnet={magnet} />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <a href={magnet}>Open torrent</a>
+          </Button>
+          <CopyMagnetButton magnet={magnet} />
+        </div>
       </header>
 
       <Card>
