@@ -1,32 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppHeader } from "@/components/app-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Torrentz", template: "%s · Torrentz" },
-  description: "Self-hosted torrent index over The Pirate Bay API",
+  title: { default: "BLACKBAY", template: "%s · BLACKBAY" },
+  description: "A quiet, fast index for torrent discovery.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">
-        <header className="border-b">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-            <Link href="/" className="text-lg font-bold tracking-tight">
-              Torrentz
-            </Link>
-            <nav className="flex gap-4 text-sm text-muted-foreground">
-              <Link href="/" className="hover:text-foreground">
-                Home
-              </Link>
-              <Link href="/top" className="hover:text-foreground">
-                Top 100
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
+      <body className="min-h-dvh antialiased">
+        <a
+          href="#main-content"
+          className="fixed left-3 top-3 z-50 -translate-y-20 rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground focus:translate-y-0"
+        >
+          Skip to content
+        </a>
+        <AppHeader />
+        <main id="main-content" className="page-shell py-7 sm:py-8 lg:pb-16">{children}</main>
       </body>
     </html>
   );

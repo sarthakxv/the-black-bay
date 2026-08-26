@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatSize } from "./format";
+import { formatDate, formatSize, formatTorrentTitle } from "./format";
+
+describe("formatTorrentTitle", () => {
+  it("removes dangling separators from incomplete upstream titles", () => {
+    expect(formatTorrentTitle("The.Sopranos.S01.1080p.BluRay.x265-")).toBe(
+      "The.Sopranos.S01.1080p.BluRay.x265",
+    );
+    expect(formatTorrentTitle("Release.Name.__")).toBe("Release.Name");
+  });
+
+  it("does not change complete titles", () => {
+    expect(formatTorrentTitle("Spider-Man: Brand New Day")).toBe(
+      "Spider-Man: Brand New Day",
+    );
+  });
+});
 
 describe("formatSize", () => {
   it("formats byte scales", () => {

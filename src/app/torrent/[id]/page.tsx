@@ -1,17 +1,32 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CopyMagnetButton } from "@/components/copy-magnet-button";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { CopyMagnetButton, CopyTextButton } from "@/components/copy-magnet-button";
+import { DescriptionDisclosure } from "@/components/description-disclosure";
 import { ErrorState } from "@/components/error-state";
 import { buildMagnetUri, details, type TorrentDetail } from "@/lib/apibay";
-import { categoryLabel } from "@/lib/categories";
-import { formatDate, formatSize } from "@/lib/format";
+import {
+  categoryLeafLabel,
+  categoryParentCode,
+  categoryParentLabel,
+} from "@/lib/categories";
+import { formatDateLong, formatSize, formatTorrentTitle } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ id: string }>;
+}
+
+const numberFormat = new Intl.NumberFormat("en-US");
+
+function MetadataRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid min-h-8 grid-cols-[112px_1fr] items-center gap-3 border-b border-rule py-1.5 last:border-b-0 sm:grid-cols-[128px_1fr]">
+      <dt className="text-[12px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-[12px] text-foreground">{children}</dd>
+    </div>
+  );
 }
 
 export default async function TorrentDetailPage({ params }: Props) {
@@ -32,77 +47,121 @@ export default async function TorrentDetailPage({ params }: Props) {
   }
 
   const magnet = buildMagnetUri(detail);
-
-  const stats: Array<[string, string]> = [
-    ["Seeders", String(detail.seeders)],
-    ["Leechers", String(detail.leechers)],
-    ["Size", formatSize(detail.sizeBytes)],
-    ["Files", String(detail.numFiles)],
-    ["Added", formatDate(detail.addedUnix)],
-    ["Uploader", detail.username],
+  const displayName = formatTorrentTitle(detail.name);
+  const parentCode = categoryParentCode(detail.category);
+  const parentLabel = categoryParentLabel(detail.category);
+  const childLabel = categoryLeafLabel(detail.category);
+  const stats = [
+    { label: "Seeders", value: numberFormat.format(detail.seeders), tone: "text-seed" },
+    { label: "Leechers", value: numberFormat.format(detail.leechers), tone: "text-leech" },
+    { label: "Size", value: formatSize(detail.sizeBytes) },
+    { label: "Added", value: formatDateLong(detail.addedUnix) },
+    { label: "Uploader", value: detail.username },
+    { label: "Contents", value: `${numberFormat.format(detail.numFiles)} ${detail.numFiles === 1 ? "file" : "files"}` },
+    { label: "Category", value: childLabel },
   ];
 
   return (
-    <article className="space-y-6">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-bold leading-snug">{detail.name}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant="outline">{categoryLabel(detail.category)}</Badge>
-          {detail.status && (
-            <Badge variant="secondary" className="uppercase">
+    <article>
+      <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <ArrowLeft className="size-3.5" strokeWidth={1.75} />
+        <Link href={parentCode === 0 ? "/top" : `/top/${parentCode}`} className="hover:text-foreground hover:underline hover:underline-offset-4">
+          {parentLabel}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span>{childLabel}</span>
+      </nav>
+
+      <header className="max-w-5xl">
+        <h1 className="break-words text-[28px] font-bold leading-[1.2] text-balance">{displayName}</h1>
+        <p className="mt-2 text-[13px] text-muted-foreground text-pretty">
+          {childLabel} · {formatSize(detail.sizeBytes)} · {formatDateLong(detail.addedUnix)}
+        </p>
+        <div className="mt-3 flex min-h-6 flex-wrap items-center gap-2 text-[11px]">
+          {detail.status ? (
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-seed-soft px-2 font-medium text-seed">
+              <ShieldCheck className="size-3.5" strokeWidth={1.75} />
               {detail.status}
-            </Badge>
-          )}
-          {detail.imdb && (
+            </span>
+          ) : null}
+          {detail.imdb ? (
             <a
               href={`https://www.imdb.com/title/${detail.imdb}/`}
               target="_blank"
               rel="noreferrer"
-              className="text-muted-foreground underline-offset-4 hover:underline"
+              className="inline-flex h-6 items-center gap-1.5 rounded-md bg-secondary px-2 text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
-              IMDb: {detail.imdb}
+              IMDb <span className="font-mono">{detail.imdb}</span>
             </a>
-          )}
+          ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <a href={magnet}>Open torrent</a>
-          </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
           <CopyMagnetButton magnet={magnet} />
+          <a
+            href={magnet}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-rule-strong bg-card px-3.5 text-[12px] font-medium transition-colors duration-150 hover:bg-accent"
+          >
+            Open magnet
+            <ArrowUpRight className="size-3.5" strokeWidth={1.75} />
+          </a>
         </div>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Stats</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3">
-            {stats.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-                <dd className="font-medium tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
+      <dl className="mt-8 grid grid-cols-2 border-y border-rule py-4 sm:grid-cols-3 lg:grid-cols-7">
+        {stats.map((stat, index) => (
+          <div
+            key={stat.label}
+            className={`min-w-0 px-3 py-2 first:pl-0 lg:border-r lg:border-rule lg:py-0 lg:last:border-r-0 ${index % 2 === 0 ? "max-sm:pl-0" : ""}`}
+          >
+            <dd className={`truncate text-[15px] font-medium tabular-nums ${stat.tone ?? ""}`} title={stat.value}>
+              {stat.value}
+            </dd>
+            <dt className="mt-1 text-[9px] font-medium uppercase text-muted-foreground">{stat.label}</dt>
+          </div>
+        ))}
+      </dl>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Description</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {detail.descrHtml ? (
-            <div
-              className="prose-sm space-y-3 [&_a]:underline"
-              dangerouslySetInnerHTML={{ __html: detail.descrHtml }}
-            />
-          ) : (
-            <p className="text-muted-foreground">No description provided.</p>
-          )}
-        </CardContent>
-      </Card>
+      <section className="mt-8">
+        <h2 className="section-kicker">Details</h2>
+        <div className="mt-3 grid gap-x-10 lg:grid-cols-2">
+          <dl>
+            <MetadataRow label="Category">{parentLabel} / {childLabel}</MetadataRow>
+            <MetadataRow label="Uploader">{detail.username}</MetadataRow>
+            <MetadataRow label="Added">
+              <time dateTime={new Date(detail.addedUnix * 1000).toISOString()}>{formatDateLong(detail.addedUnix)}</time>
+            </MetadataRow>
+            <MetadataRow label="File count">{numberFormat.format(detail.numFiles)}</MetadataRow>
+          </dl>
+          <dl>
+            <MetadataRow label="Torrent ID"><span className="font-mono tabular-nums">{detail.id}</span></MetadataRow>
+            <MetadataRow label="IMDb">{detail.imdb ?? "—"}</MetadataRow>
+            <MetadataRow label="Status">{detail.status ?? "Standard"}</MetadataRow>
+            <MetadataRow label="Swarm total">
+              <span className="tabular-nums">{numberFormat.format(detail.seeders + detail.leechers)} peers</span>
+            </MetadataRow>
+          </dl>
+        </div>
+        <div className="mt-5">
+          <p className="mb-2 text-[12px] text-muted-foreground">Info hash</p>
+          <div className="flex h-8 max-w-2xl items-center rounded-sm border border-rule-strong bg-card pl-2.5">
+            <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground" title={detail.infoHash}>
+              {detail.infoHash}
+            </code>
+            <CopyTextButton text={detail.infoHash} label="Copy info hash" compact />
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-8 border-t border-rule pt-6">
+        <h2 className="section-kicker mb-3">Description</h2>
+        {detail.descrHtml ? (
+          <DescriptionDisclosure html={detail.descrHtml} />
+        ) : (
+          <div className="rounded-md border border-rule bg-background p-3 text-[12px] text-muted-foreground">
+            No description provided.
+          </div>
+        )}
+      </section>
     </article>
   );
 }

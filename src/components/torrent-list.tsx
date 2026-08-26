@@ -1,45 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, ChevronDown, X } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { Pagination } from "@/components/pagination";
-import { TorrentTable } from "@/components/torrent-table";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { TorrentTable, type TableVariant } from "@/components/torrent-table";
 import type { TorrentSummary } from "@/lib/apibay";
 import { filterTorrents, QUICK_FILTERS } from "@/lib/filter-torrents";
 import { paginate } from "@/lib/paginate";
-import { cn } from "@/lib/utils";
 
 export function TorrentList({
   torrents,
   paginationBase,
   page = 1,
+  generatedAt,
+  variant = "results",
+  magnetById,
 }: {
   torrents: TorrentSummary[];
   paginationBase?: string;
   page?: number;
+  generatedAt: number;
+  variant?: Extract<TableVariant, "ranking" | "results">;
+  magnetById?: Record<number, string>;
 }) {
   const [keyword, setKeyword] = useState("");
   const [tags, setTags] = useState<string[]>([]);
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(event: MouseEvent): void {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent): void {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const filtered = useMemo(
     () => filterTorrents(torrents, keyword, tags),
@@ -56,74 +42,88 @@ export function TorrentList({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Input
+    <div>
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
           type="search"
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          placeholder="Filter by keyword…"
+          placeholder="Filter this list…"
           aria-label="Filter torrents by keyword"
-          className="sm:max-w-xs"
+          className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[12px] outline-none placeholder:text-[#969691] sm:max-w-64"
         />
-        <div className="relative" ref={menuRef}>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <button
+              type="button"
+              className="flex h-8 items-center justify-between gap-2 rounded-md border border-rule-strong bg-card px-2.5 text-[12px] text-muted-foreground outline-none transition-colors duration-150 hover:bg-accent hover:text-foreground sm:justify-center"
+            >
+              Quick filters{tags.length > 0 ? ` · ${tags.length}` : ""}
+              <ChevronDown className="size-3.5" strokeWidth={1.75} />
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              sideOffset={4}
+              align="start"
+              className="z-30 w-52 rounded-md border border-rule-strong bg-popover p-1 shadow-xs"
+            >
+              <DropdownMenu.Label className="px-2 py-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                Release tags
+              </DropdownMenu.Label>
+              {QUICK_FILTERS.map((tag) => (
+                <DropdownMenu.CheckboxItem
+                  key={tag}
+                  checked={tags.includes(tag)}
+                  onCheckedChange={() => toggleTag(tag)}
+                  onSelect={(event) => event.preventDefault()}
+                  className="relative flex h-8 cursor-default select-none items-center rounded-sm pl-7 pr-2 text-[12px] outline-none data-[highlighted]:bg-accent"
+                >
+                  <DropdownMenu.ItemIndicator className="absolute left-2">
+                    <Check className="size-3.5" />
+                  </DropdownMenu.ItemIndicator>
+                  {tag}
+                </DropdownMenu.CheckboxItem>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+        {filtering ? (
           <button
             type="button"
-            aria-expanded={open}
-            aria-haspopup="true"
-            onClick={() => setOpen((current) => !current)}
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
-            Quick filters
-            {tags.length > 0 ? ` (${tags.length})` : ""}
-            <ChevronDown className="size-4" />
-          </button>
-          {open ? (
-            <fieldset className="absolute z-20 mt-1 w-52 rounded-md border bg-popover p-1 shadow-xs">
-              <legend className="sr-only">Quick filters</legend>
-              {QUICK_FILTERS.map((tag) => (
-                <label
-                  key={tag}
-                  className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-                >
-                  <input
-                    type="checkbox"
-                    checked={tags.includes(tag)}
-                    onChange={() => toggleTag(tag)}
-                    className="size-4 accent-foreground"
-                  />
-                  {tag}
-                </label>
-              ))}
-            </fieldset>
-          ) : null}
-        </div>
-        {filtering ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
             onClick={() => {
               setKeyword("");
               setTags([]);
             }}
+            className="flex h-8 items-center gap-1.5 self-start px-1 text-[11px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
+            <X className="size-3.5" />
             Clear
-          </Button>
+          </button>
+        ) : null}
+        {filtering ? (
+          <p className="text-[11px] tabular-nums text-muted-foreground sm:ml-auto">
+            {filtered.length} of {torrents.length} match
+          </p>
         ) : null}
       </div>
-      {filtering ? (
-        <p className="text-sm text-muted-foreground">
-          {filtered.length} of {torrents.length} match
-        </p>
-      ) : null}
       {filtered.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">
-          No torrents match these filters.
-        </p>
+        <div className="border-y border-rule py-8">
+          <p className="font-medium">No torrents match these filters.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setKeyword("");
+              setTags([]);
+            }}
+            className="mt-2 text-[12px] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Clear filters
+          </button>
+        </div>
       ) : (
         <>
-          <TorrentTable torrents={visible} />
+          <TorrentTable torrents={visible} variant={variant} generatedAt={generatedAt} magnetById={magnetById} />
           {paginationBase && paginated ? (
             <Pagination
               base={paginationBase}

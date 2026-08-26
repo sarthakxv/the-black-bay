@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { CategoryNav } from "@/components/category-nav";
-import { ErrorState } from "@/components/error-state";
-import { TorrentList } from "@/components/torrent-list";
+import { TopPageContent } from "@/components/top-page-content";
 import { categoryLabel, isValidCategory } from "@/lib/categories";
 import { top100, type TorrentSummary } from "@/lib/apibay";
 
@@ -14,6 +12,7 @@ interface Props {
 }
 
 export default async function TopCategoryPage({ params }: Props) {
+  const generatedAt = Date.now();
   const { category } = await params;
   const code = Number.parseInt(category, 10);
   const valid = Number.isInteger(code) && isValidCategory(code);
@@ -27,12 +26,12 @@ export default async function TopCategoryPage({ params }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">
-        Top 100 — {valid ? categoryLabel(code) : "All categories"}
-      </h1>
-      <CategoryNav activeCode={valid ? code : undefined} />
-      {failed ? <ErrorState /> : <TorrentList torrents={torrents} />}
-    </div>
+    <TopPageContent
+      title={valid ? categoryLabel(code) : "All categories"}
+      torrents={torrents}
+      activeCode={valid ? code : undefined}
+      failed={failed}
+      generatedAt={generatedAt}
+    />
   );
 }

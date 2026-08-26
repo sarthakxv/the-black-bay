@@ -108,3 +108,29 @@ export function isValidCategory(code: number): boolean {
 export function categoryLabel(code: number): string {
   return LABELS.get(code) ?? "Unknown";
 }
+
+export function categoryLeafLabel(code: number): string {
+  if (code === ALL_CATEGORY) return "All";
+  for (const group of CATEGORY_GROUPS) {
+    if (group.code === code) return group.name;
+    const subcategory = group.subcategories.find((item) => item.code === code);
+    if (subcategory) return subcategory.name;
+  }
+  return "Unknown";
+}
+
+export function categoryParentLabel(code: number): string {
+  if (code === ALL_CATEGORY) return "All";
+  const group = CATEGORY_GROUPS.find(
+    (item) => item.code === code || item.subcategories.some((subcategory) => subcategory.code === code),
+  );
+  return group?.name ?? "Unknown";
+}
+
+export function categoryParentCode(code: number): number {
+  if (code === ALL_CATEGORY) return ALL_CATEGORY;
+  const group = CATEGORY_GROUPS.find(
+    (item) => item.code === code || item.subcategories.some((subcategory) => subcategory.code === code),
+  );
+  return group?.code ?? ALL_CATEGORY;
+}

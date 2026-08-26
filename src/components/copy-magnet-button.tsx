@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Check, Copy } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 function legacyCopy(text: string): void {
   const area = document.createElement("textarea");
@@ -14,22 +15,49 @@ function legacyCopy(text: string): void {
   document.body.removeChild(area);
 }
 
-export function CopyMagnetButton({ magnet }: { magnet: string }) {
+export function CopyTextButton({
+  text,
+  label,
+  compact = false,
+}: {
+  text: string;
+  label: string;
+  compact?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(magnet);
+      await navigator.clipboard.writeText(text);
     } catch {
-      legacyCopy(magnet);
+      legacyCopy(text);
     }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    window.setTimeout(() => setCopied(false), 1500);
   }
 
+  const Icon = copied ? Check : Copy;
   return (
-    <Button variant="secondary" onClick={() => void copy()}>
-      {copied ? "Copied!" : "Copy magnet"}
-    </Button>
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label={compact ? `${label}${copied ? " — copied" : ""}` : undefined}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-md outline-none transition-colors duration-150",
+        compact
+          ? "size-8 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+          : "h-9 bg-primary px-3.5 text-[12px] font-medium text-primary-foreground hover:bg-[#292929]",
+      )}
+    >
+      <Icon className={cn("size-3.5", copied && compact && "text-seed")} strokeWidth={1.75} />
+      {compact ? null : copied ? "Copied" : label}
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? `${label} copied` : ""}
+      </span>
+    </button>
   );
+}
+
+export function CopyMagnetButton({ magnet }: { magnet: string }) {
+  return <CopyTextButton text={magnet} label="Copy magnet" />;
 }

@@ -19,6 +19,7 @@ function firstString(value: string | string[] | undefined): string | undefined {
 }
 
 export default async function SearchPage({ searchParams }: Props) {
+  const generatedAt = Date.now();
   const params = await searchParams;
   const query = firstString(params.q)?.trim() ?? "";
   if (!query) redirect("/");
@@ -37,26 +38,30 @@ export default async function SearchPage({ searchParams }: Props) {
     failed = true;
   }
   return (
-    <div className="space-y-6">
+    <div>
       <SearchBar defaultQuery={query} defaultCategory={category} />
-      <h1 className="text-xl font-semibold">
-        Results for “{query}”{" "}
-        <span className="text-sm font-normal text-muted-foreground">
-          ({results.length} found)
+      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
+        <h1 className="text-[22px] font-semibold text-balance">Results for “{query}”</h1>
+        <span className="text-[11px] tabular-nums text-muted-foreground">
+          {results.length} {results.length === 1 ? "result" : "results"}
         </span>
-      </h1>
+      </div>
       {failed ? (
-        <ErrorState />
+        <div className="mt-4"><ErrorState /></div>
       ) : results.length === 0 ? (
-        <p className="py-16 text-center text-muted-foreground">
-          Nothing found. Try a different query.
-        </p>
+        <div className="py-8">
+          <p className="font-medium">No torrents found for “{query}”</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Try another search or category.</p>
+        </div>
       ) : (
-        <TorrentList
-          torrents={results}
-          paginationBase={`/search?q=${encodeURIComponent(query)}&cat=${category}`}
-          page={requestedPage}
-        />
+        <div className="mt-4">
+          <TorrentList
+            torrents={results}
+            paginationBase={`/search?q=${encodeURIComponent(query)}&cat=${category}`}
+            page={requestedPage}
+            generatedAt={generatedAt}
+          />
+        </div>
       )}
     </div>
   );

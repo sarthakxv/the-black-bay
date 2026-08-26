@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { CategoryNav } from "@/components/category-nav";
-import { ErrorState } from "@/components/error-state";
-import { TorrentList } from "@/components/torrent-list";
+import { TopPageContent } from "@/components/top-page-content";
 import { top100, type TorrentSummary } from "@/lib/apibay";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Top 100" };
 
 export default async function TopPage() {
+  const generatedAt = Date.now();
   let torrents: TorrentSummary[] = [];
   let failed = false;
   try {
@@ -17,11 +16,5 @@ export default async function TopPage() {
     failed = true;
   }
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Top 100 — All categories</h1>
-      <CategoryNav activeCode={undefined} />
-      {failed ? <ErrorState /> : <TorrentList torrents={torrents} />}
-    </div>
-  );
+  return <TopPageContent title="All categories" torrents={torrents} failed={failed} generatedAt={generatedAt} />;
 }

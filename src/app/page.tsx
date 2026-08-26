@@ -8,6 +8,7 @@ import { top100, type TorrentSummary } from "@/lib/apibay";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const generatedAt = Date.now();
   let previews: TorrentSummary[] = [];
   let failed = false;
   try {
@@ -17,23 +18,26 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="space-y-10">
-      <section className="mx-auto max-w-2xl space-y-6 pt-6 text-center">
-        <h1 className="text-4xl font-bold tracking-tight">Torrentz</h1>
-        <p className="text-muted-foreground">Search The Pirate Bay. Self-hosted, no tracking.</p>
+    <div>
+      <section className="space-y-4">
+        <h1 className="text-[28px] font-bold leading-tight text-balance">Search the index</h1>
         <SearchBar />
       </section>
 
-      <CategoryNav />
+      <div className="mt-5">
+        <CategoryNav />
+      </div>
 
-      <section className="space-y-4">
+      <section className="mt-8">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-semibold">Top 10 right now</h2>
-          <Link href="/top" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <h2 className="text-[18px] font-semibold text-balance">Trending now</h2>
+          <Link href="/top" className="text-[12px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             View full Top 100 →
           </Link>
         </div>
-        {failed ? <ErrorState /> : <TorrentTable torrents={previews} />}
+        <div className="mt-4">
+          {failed ? <ErrorState /> : <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />}
+        </div>
       </section>
     </div>
   );

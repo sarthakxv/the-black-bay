@@ -2,25 +2,37 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ALL_CATEGORY, CATEGORY_GROUPS } from "@/lib/categories";
 
-const pill =
-  "rounded-full border px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground";
+const NAV_CATEGORY_CODES = [200, 100, 300, 400, 600, 500];
 
 export function CategoryNav({ activeCode }: { activeCode?: number }) {
   const isActive = (code: number) => (activeCode ?? ALL_CATEGORY) === code;
   return (
-    <nav className="flex flex-wrap justify-center gap-2">
-      <Link href="/top" className={cn(pill, isActive(ALL_CATEGORY) && "bg-primary text-primary-foreground")}>
-        All
-      </Link>
-      {CATEGORY_GROUPS.map((group) => (
+    <nav aria-label="Torrent categories" className="overflow-x-auto border-b border-rule">
+      <div className="flex min-w-max items-end gap-7 sm:gap-8">
         <Link
-          key={group.code}
-          href={`/top/${group.code}`}
-          className={cn(pill, isActive(group.code) && "bg-primary text-primary-foreground")}
+          href="/top"
+          aria-current={isActive(ALL_CATEGORY) ? "page" : undefined}
+          className={cn(
+            "relative flex h-9 items-center text-[12px] text-muted-foreground transition-colors duration-150 hover:text-foreground",
+            isActive(ALL_CATEGORY) && "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground",
+          )}
         >
-          {group.name}
+          All
         </Link>
-      ))}
+        {NAV_CATEGORY_CODES.map((code) => CATEGORY_GROUPS.find((group) => group.code === code)).map((group) => group ? (
+          <Link
+            key={group.code}
+            href={`/top/${group.code}`}
+            aria-current={isActive(group.code) ? "page" : undefined}
+            className={cn(
+              "relative flex h-9 items-center text-[12px] text-muted-foreground transition-colors duration-150 hover:text-foreground",
+              isActive(group.code) && "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground",
+            )}
+          >
+            {group.name}
+          </Link>
+        ) : null)}
+      </div>
     </nav>
   );
 }
