@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/utils";
 
 export function AppHeader() {
@@ -40,12 +41,12 @@ export function AppHeader() {
         <Link href="/" className="text-[18px] font-bold text-foreground text-balance">
           theblackbay
         </Link>
-        <nav aria-label="Primary navigation" className="flex h-full items-center gap-5 sm:gap-6">
+        <nav aria-label="Primary navigation" className="flex h-full items-center gap-3 sm:gap-6">
           <Link
             href="/"
             aria-current={browseActive ? "page" : undefined}
             className={cn(
-              "relative flex h-full items-center text-[12px] text-muted-foreground transition-colors duration-150 hover:text-foreground",
+              "relative hidden h-full items-center text-[12px] text-muted-foreground transition-colors duration-150 hover:text-foreground sm:flex",
               browseActive && "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground",
             )}
           >
@@ -61,15 +62,18 @@ export function AppHeader() {
           >
             Top 100
           </Link>
-          <button
-            type="button"
-            onClick={focusSearch}
-            aria-label="Focus search"
-            className="flex h-8 items-center gap-1.5 rounded-sm border border-rule-strong bg-background px-2 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
-          >
-            <Search className="size-3.5 sm:hidden" strokeWidth={1.75} />
-            <span className="hidden sm:inline">⌘K</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={focusSearch}
+              aria-label="Focus search"
+              className="flex h-8 items-center gap-1.5 rounded-sm border border-rule-strong bg-background px-2 text-[11px] text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
+            >
+              <Search className="size-3.5 sm:hidden" strokeWidth={1.75} />
+              <span className="hidden sm:inline">⌘K</span>
+            </button>
+            <ThemeSwitcher />
+          </div>
         </nav>
       </div>
     </header>

@@ -62,7 +62,7 @@ export function TorrentList({
           onChange={(event) => setKeyword(event.target.value)}
           placeholder="Filter this list…"
           aria-label="Filter torrents by keyword"
-          className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[12px] outline-none placeholder:text-[#969691] sm:max-w-64"
+          className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-[12px] outline-none placeholder:text-muted-foreground sm:max-w-64"
         />
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>

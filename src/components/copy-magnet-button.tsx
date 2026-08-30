@@ -46,7 +46,7 @@ export function CopyTextButton({
         "inline-flex items-center justify-center gap-2 rounded-md outline-none transition-colors duration-150",
         compact
           ? "size-8 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-          : "h-9 bg-primary px-3.5 text-[12px] font-medium text-primary-foreground hover:bg-[#292929]",
+          : "h-9 bg-primary px-3.5 text-[12px] font-medium text-primary-foreground hover:bg-primary/90",
       )}
     >
       <Icon className={cn("size-3.5", copied && compact && "text-seed")} strokeWidth={1.75} />

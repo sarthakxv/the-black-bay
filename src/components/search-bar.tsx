@@ -32,7 +32,7 @@ export function SearchBar({
           minLength={1}
           data-main-search
           aria-label="Search the index"
-          className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-input bg-card px-3 text-[13px] outline-none placeholder:text-[#969691] focus-visible:relative focus-visible:z-10"
+          className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-input bg-card px-3 text-[13px] outline-none placeholder:text-muted-foreground focus-visible:relative focus-visible:z-10"
         />
         <input type="hidden" name="cat" value={category} />
         <Select.Root value={category} onValueChange={setCategory}>
@@ -88,7 +88,7 @@ export function SearchBar({
       <button
         type="submit"
         aria-label="Search"
-        className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-[12px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-[#292929] sm:size-9 sm:px-0"
+        className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-[12px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90 sm:size-9 sm:px-0"
       >
         <Search className="size-4" strokeWidth={1.75} />
         <span className="sm:sr-only">Search</span>
