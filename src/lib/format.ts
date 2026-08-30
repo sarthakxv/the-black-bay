@@ -1,3 +1,5 @@
+import type { ParsedRelease } from "./release-parser";
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 const LONG_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -5,10 +7,24 @@ const LONG_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-export function formatTorrentTitle(name: string): string {
-  const trimmed = name.trim();
-  const withoutDanglingSeparators = trimmed.replace(/[-._]+$/u, "");
-  return withoutDanglingSeparators || trimmed;
+export function formatReleaseTags(parsed: ParsedRelease): string {
+  const parts: string[] = [];
+  if (parsed.season !== undefined) {
+    parts.push(
+      `S${String(parsed.season).padStart(2, "0")}${parsed.episode !== undefined ? `E${String(parsed.episode).padStart(2, "0")}` : ""}`,
+    );
+  }
+  if (parsed.year !== undefined) parts.push(String(parsed.year));
+  if (parsed.edition) parts.push(parsed.edition);
+  if (parsed.resolution) parts.push(parsed.resolution);
+  if (parsed.source) parts.push(parsed.source);
+  if (parsed.releaseType) parts.push(parsed.releaseType);
+  if (parsed.videoCodec) parts.push(parsed.videoCodec);
+  if (parsed.hdr) parts.push(...parsed.hdr);
+  if (parsed.audioCodec) {
+    parts.push(parsed.audioChannels ? `${parsed.audioCodec} ${parsed.audioChannels}` : parsed.audioCodec);
+  }
+  return parts.join(" · ");
 }
 
 export function formatSize(bytes: number): string {

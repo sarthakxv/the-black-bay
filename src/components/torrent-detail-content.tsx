@@ -8,7 +8,8 @@ import {
   categoryParentCode,
   categoryParentLabel,
 } from "@/lib/categories";
-import { formatDateLong, formatSize, formatTorrentTitle } from "@/lib/format";
+import { formatDateLong, formatReleaseTags, formatSize } from "@/lib/format";
+import { parseRelease } from "@/lib/release-parser";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
@@ -23,7 +24,9 @@ function MetadataRow({ label, children }: { label: string; children: React.React
 
 export function TorrentDetailContent({ detail }: { detail: TorrentDetail }) {
   const magnet = buildMagnetUri(detail);
-  const displayName = formatTorrentTitle(detail.name);
+  const parsed = parseRelease(detail.name);
+  const tags = formatReleaseTags(parsed);
+  const displayName = parsed.title;
   const parentCode = categoryParentCode(detail.category);
   const parentLabel = categoryParentLabel(detail.category);
   const childLabel = categoryLeafLabel(detail.category);
@@ -50,7 +53,8 @@ export function TorrentDetailContent({ detail }: { detail: TorrentDetail }) {
 
       <header className="max-w-5xl">
         <h1 className="break-words text-[28px] font-bold leading-[1.2] text-balance">{displayName}</h1>
-        <p className="mt-2 text-[13px] text-muted-foreground text-pretty">
+        {tags ? <p className="mt-2 text-[12px] text-muted-foreground text-pretty">{tags}</p> : null}
+        <p className={`text-[13px] text-muted-foreground text-pretty ${tags ? "mt-1" : "mt-2"}`}>
           {childLabel} · {formatSize(detail.sizeBytes)} · {formatDateLong(detail.addedUnix)}
         </p>
         <div className="mt-3 flex min-h-6 flex-wrap items-center gap-2 text-[11px]">
@@ -101,6 +105,9 @@ export function TorrentDetailContent({ detail }: { detail: TorrentDetail }) {
         <h2 className="section-kicker">Details</h2>
         <div className="mt-3 grid gap-x-10 lg:grid-cols-2">
           <dl>
+            <MetadataRow label="Release name">
+              <span className="block break-all font-mono text-[11px] leading-5">{detail.name}</span>
+            </MetadataRow>
             <MetadataRow label="Category">{parentLabel} / {childLabel}</MetadataRow>
             <MetadataRow label="Uploader">{detail.username}</MetadataRow>
             <MetadataRow label="Added">

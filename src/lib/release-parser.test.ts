@@ -353,6 +353,11 @@ describe("parseRelease", () => {
     expect(parseRelease("   ")).toEqual({ raw: "", title: "" });
   });
 
+  it("trims dangling separators from the fallback title", () => {
+    expect(parseRelease("zzz-").title).toBe("zzz");
+    expect(parseRelease("Release.Name.__").title).toBe("Release Name");
+  });
+
   it("rejects out-of-range years and keeps them in the title", () => {
     expect(parseRelease("Movie.9999.1080p")).toEqual({
       raw: "Movie.9999.1080p",

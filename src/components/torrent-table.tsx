@@ -12,7 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { categoryLeafLabel } from "@/lib/categories";
-import { formatDateLong, formatRelativeAge, formatSize, formatTorrentTitle } from "@/lib/format";
+import { formatDateLong, formatReleaseTags, formatRelativeAge, formatSize } from "@/lib/format";
+import { parseRelease } from "@/lib/release-parser";
 import type { TorrentSummary } from "@/lib/apibay";
 import type { TorrentSort, TorrentSortKey } from "@/lib/sort-torrents";
 import { cn } from "@/lib/utils";
@@ -156,8 +157,12 @@ export function TorrentTable({
   }
 
   const originalRank = useMemo(
-    () => originalRankById ?? new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
+    () => new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
     [originalRankById, torrents],
+  );
+  const parsedById = useMemo(
+    () => new Map(torrents.map((torrent) => [torrent.id, parseRelease(torrent.name)])),
+    [torrents],
   );
 
   return (
@@ -188,7 +193,10 @@ export function TorrentTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {torrents.map((torrent) => (
+            {torrents.map((torrent) => {
+              const parsed = parsedById.get(torrent.id) ?? parseRelease(torrent.name);
+              const tags = formatReleaseTags(parsed);
+              return (
               <TableRow key={torrent.id} className="group h-11">
                 {ranked ? (
                   <TableCell className="hidden text-[11px] tabular-nums text-muted-foreground xl:table-cell">
@@ -196,15 +204,16 @@ export function TorrentTable({
                   </TableCell>
                 ) : null}
                 <TableCell className="max-w-0 overflow-hidden pr-4">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <Link
-                      href={`/torrent/${torrent.id}`}
-                      title={formatTorrentTitle(torrent.name)}
-                      className="min-w-0 truncate font-medium text-foreground decoration-rule-strong underline-offset-4 hover:underline"
-                    >
-                      {formatTorrentTitle(torrent.name)}
-                    </Link>
-                  </div>
+                  <Link
+                    href={`/torrent/${torrent.id}`}
+                    title={torrent.name}
+                    className="block min-w-0 truncate font-medium text-foreground decoration-rule-strong underline-offset-4 hover:underline"
+                  >
+                    {parsed.title}
+                  </Link>
+                  {tags ? (
+                    <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground">{tags}</p>
+                  ) : null}
                 </TableCell>
                 <TableCell className="hidden overflow-hidden text-ellipsis text-muted-foreground xl:table-cell">
                   {categoryLeafLabel(torrent.category)}
@@ -229,13 +238,17 @@ export function TorrentTable({
                   </TableCell>
                 ) : null}
               </TableRow>
-            ))}
+              );
+            })}
           </TableBody>
         </Table>
       </div>
 
       <ol className="divide-y divide-rule border-y border-rule md:hidden">
-        {torrents.map((torrent) => (
+        {torrents.map((torrent) => {
+          const parsed = parsedById.get(torrent.id) ?? parseRelease(torrent.name);
+          const tags = formatReleaseTags(parsed);
+          return (
           <li key={torrent.id} className="py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -245,10 +258,13 @@ export function TorrentTable({
                       {String(originalRank.get(torrent.id)).padStart(2, "0")}
                     </span>
                   ) : null}
-                  <Link href={`/torrent/${torrent.id}`} className="line-clamp-2 text-[13px] font-medium leading-5 text-pretty">
-                    {formatTorrentTitle(torrent.name)}
+                  <Link href={`/torrent/${torrent.id}`} title={torrent.name} className="line-clamp-2 text-[13px] font-medium leading-5 text-pretty">
+                    {parsed.title}
                   </Link>
                 </div>
+                {tags ? (
+                  <p className={cn("mt-0.5 line-clamp-1 text-[11px] text-muted-foreground", ranked && "pl-5")}>{tags}</p>
+                ) : null}
                 <p className={cn("mt-1 text-[11px] text-muted-foreground", ranked && "pl-5")}>
                   {categoryLeafLabel(torrent.category)} · {formatSize(torrent.sizeBytes)} · {formatRelativeAge(torrent.addedUnix, generatedAt)}
                 </p>
@@ -266,7 +282,8 @@ export function TorrentTable({
               </div>
             </dl>
           </li>
-        ))}
+          );
+        })}
       </ol>
     </div>
   );
