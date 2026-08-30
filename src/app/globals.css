@@ -196,6 +196,21 @@
   }
 }
 
+/* Brief color-only transition while switching themes (class removed after 250ms). */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    outline-color 200ms ease,
+    fill 200ms ease,
+    stroke 200ms ease,
+    box-shadow 200ms ease !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

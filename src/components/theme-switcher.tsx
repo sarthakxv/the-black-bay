@@ -49,18 +49,27 @@ function systemPrefersDark(): boolean {
   }
 }
 
-function applyTheme(preference: ThemePreference, systemIsDark: boolean): void {
-  const resolved = resolveTheme(preference, systemIsDark);
-  const root = document.documentElement;
-
-  root.classList.toggle("dark", resolved === "dark");
-  root.dataset.theme = preference;
-  root.style.colorScheme = resolved;
-}
-
 export function ThemeSwitcher() {
   const [theme, setTheme] = useState<ThemePreference>("system");
   const themeRef = useRef<ThemePreference>("system");
+  const themeTransitionTimer = useRef<number | undefined>(undefined);
+
+  function applyTheme(preference: ThemePreference, systemIsDark: boolean, withTransition = false): void {
+    const resolved = resolveTheme(preference, systemIsDark);
+    const root = document.documentElement;
+
+    if (withTransition) {
+      root.classList.add("theme-transition");
+      window.clearTimeout(themeTransitionTimer.current);
+      themeTransitionTimer.current = window.setTimeout(() => {
+        root.classList.remove("theme-transition");
+      }, 250);
+    }
+
+    root.classList.toggle("dark", resolved === "dark");
+    root.dataset.theme = preference;
+    root.style.colorScheme = resolved;
+  }
 
   useEffect(() => {
     const initialTheme = parseThemePreference(document.documentElement.dataset.theme ?? readStoredTheme());
@@ -94,6 +103,7 @@ export function ThemeSwitcher() {
     window.addEventListener("storage", handleStorage);
 
     return () => {
+      window.clearTimeout(themeTransitionTimer.current);
       mediaQuery?.removeEventListener("change", handleSystemChange);
       window.removeEventListener("storage", handleStorage);
     };
@@ -104,7 +114,7 @@ export function ThemeSwitcher() {
     themeRef.current = nextTheme;
     setTheme(nextTheme);
     writeStoredTheme(nextTheme);
-    applyTheme(nextTheme, systemPrefersDark());
+    applyTheme(nextTheme, systemPrefersDark(), true);
   }
 
   return (
