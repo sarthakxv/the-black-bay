@@ -38,7 +38,7 @@ export function AppHeader() {
     <header className="h-12 border-b border-rule bg-card">
       <div className="page-shell flex h-full items-center justify-between">
         <Link href="/" className="text-[18px] font-bold text-foreground text-balance">
-          BLACKBAY
+          theblackbay
         </Link>
         <nav aria-label="Primary navigation" className="flex h-full items-center gap-5 sm:gap-6">
           <Link

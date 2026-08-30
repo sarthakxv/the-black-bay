@@ -1,4 +1,4 @@
-# Torrentz
+# theblackbay
 
 LAN-only torrent listing site — search, Top 100 browse, and detail pages. A stateless pass-through over popular indexers with an in-memory TTL cache. No database, no background jobs.
 

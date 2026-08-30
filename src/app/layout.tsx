@@ -3,7 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "BLACKBAY", template: "%s · BLACKBAY" },
+  title: { default: "theblackbay", template: "%s · theblackbay" },
   description: "A quiet, fast index for torrent discovery.",
 };
 
