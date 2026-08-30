@@ -89,7 +89,7 @@ function CopyAction({ magnet, name }: { magnet: string; name: string }) {
 
 function RowActions({ torrent, magnet, compact = false }: { torrent: TorrentSummary; magnet: string; compact?: boolean }) {
   return (
-    <div className={cn("flex items-center justify-end", !compact && "opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100")}>
+    <div className={cn("flex items-center justify-end", !compact && "opacity-100 transition-opacity duration-150 ease-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100")}>
       <a
         href={magnet}
         aria-label={`Open magnet for ${torrent.name}`}
