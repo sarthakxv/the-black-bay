@@ -92,7 +92,11 @@ function CopyAction({ magnet, name }: { magnet: string; name: string }) {
       aria-label={`Copy magnet for ${name}`}
       className="flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
     >
-      {copied ? <Check className="size-3.5 text-seed" /> : <Copy className="size-3.5" />}
+      {copied ? (
+        <Check className="size-3.5 animate-in fade-in zoom-in-95 duration-150 text-seed" />
+      ) : (
+        <Copy className="size-3.5 animate-in fade-in zoom-in-95 duration-150" />
+      )}
       <span className="sr-only" role="status" aria-live="polite">
         {copied ? "Magnet copied" : ""}
       </span>

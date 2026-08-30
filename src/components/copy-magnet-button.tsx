@@ -49,8 +49,29 @@ export function CopyTextButton({
           : "h-9 bg-primary px-3.5 text-[12px] font-medium text-primary-foreground hover:bg-primary/90",
       )}
     >
-      <Icon className={cn("size-3.5", copied && compact && "text-seed")} strokeWidth={1.75} />
-      {compact ? null : copied ? "Copied" : label}
+      <Icon
+        className={cn(
+          "size-3.5 animate-in fade-in zoom-in-95 duration-150",
+          copied && compact && "text-seed",
+        )}
+        strokeWidth={1.75}
+      />
+      {compact ? null : (
+        <span className="grid">
+          <span
+            aria-hidden={copied || undefined}
+            className={cn("col-start-1 row-start-1 transition-opacity duration-150 ease-out", copied ? "opacity-0" : "opacity-100")}
+          >
+            {label}
+          </span>
+          <span
+            aria-hidden={copied ? undefined : true}
+            className={cn("col-start-1 row-start-1 transition-opacity duration-150 ease-out", copied ? "opacity-100" : "opacity-0")}
+          >
+            Copied
+          </span>
+        </span>
+      )}
       <span className="sr-only" role="status" aria-live="polite">
         {copied ? `${label} copied` : ""}
       </span>
