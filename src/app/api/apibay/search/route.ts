@@ -1,5 +1,6 @@
 import { search } from "@/lib/apibay";
 import { ALL_CATEGORY, isValidCategory } from "@/lib/categories";
+import { logger } from "@/lib/logger";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   try {
     return Response.json(await search(query, category));
   } catch (error) {
-    console.error("[apibay/search]", error);
+    logger.child("apibay/search").error("upstream failed", error);
     return Response.json({ error: "upstream unavailable" }, { status: 502 });
   }
 }

@@ -4,6 +4,9 @@ import { CategoryNav } from "@/components/category-nav";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
 import { top100, type TorrentSummary } from "@/lib/apibay";
+import { logger } from "@/lib/logger";
+
+const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -15,7 +18,7 @@ export default async function HomePage() {
   try {
     previews = (await top100("all")).slice(0, 10);
   } catch (error) {
-    console.error("[apibay]", error);
+    log.error("top100 failed", error);
     failed = true;
   }
 

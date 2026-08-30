@@ -49,7 +49,7 @@ const sentinelRow = {
 };
 
 function stubFetchOnce(payload: unknown) {
-  const fetchMock = vi.fn(async () =>
+  const fetchMock = vi.fn<(url: RequestInfo | URL) => Promise<Response>>(async () =>
     new Response(JSON.stringify(payload), {
       status: 200,
       headers: { "content-type": "application/json" },

@@ -1,5 +1,6 @@
 import { top100 } from "@/lib/apibay";
 import { isValidCategory } from "@/lib/categories";
+import { logger } from "@/lib/logger";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   try {
     return Response.json(await top100(category));
   } catch (error) {
-    console.error("[apibay/top]", error);
+    logger.child("apibay/top").error("upstream failed", error);
     return Response.json({ error: "upstream unavailable" }, { status: 502 });
   }
 }

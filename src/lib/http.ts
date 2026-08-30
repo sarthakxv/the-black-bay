@@ -1,4 +1,7 @@
 import type { ZodType } from "zod";
+import { logger } from "./logger";
+
+const log = logger.child("http");
 
 export class ApiError extends Error {
   constructor(
@@ -33,6 +36,7 @@ export async function fetchJson<T>(
   schema: ZodType<T>,
   options: FetchJsonOptions,
 ): Promise<T> {
+  log.debug(`GET ${url}`);
   const delay = options.delayFn ?? defaultDelay;
   let lastError: Error = new ApiError(`request to ${url} never completed`);
 
@@ -48,12 +52,18 @@ export async function fetchJson<T>(
       });
     } catch (cause) {
       lastError = new ApiError(`network error for ${url}`, undefined, { cause });
+      log.warn(`network error for ${url} (attempt ${attempt + 1})`, cause);
       continue;
     }
 
     if (!response.ok) {
       lastError = new ApiError(`HTTP ${response.status} for ${url}`, response.status);
-      if (!RETRYABLE_STATUSES.has(response.status)) throw lastError;
+      if (!RETRYABLE_STATUSES.has(response.status)) {
+        // Boundary callers log the terminal failure; keep this as a trace detail.
+        log.debug(`request failed: HTTP ${response.status} for ${url}`);
+        throw lastError;
+      }
+      log.warn(`retryable HTTP ${response.status} for ${url} (attempt ${attempt + 1})`);
       await response.body?.cancel();
       continue;
     }

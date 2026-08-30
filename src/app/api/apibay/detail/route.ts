@@ -1,4 +1,5 @@
 import { details } from "@/lib/apibay";
+import { logger } from "@/lib/logger";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
   try {
     return Response.json(await details(id));
   } catch (error) {
-    console.error("[apibay/detail]", error);
+    logger.child("apibay/detail").error("upstream failed", error);
     return Response.json({ error: "upstream unavailable" }, { status: 502 });
   }
 }

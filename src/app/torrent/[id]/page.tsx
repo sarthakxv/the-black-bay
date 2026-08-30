@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import { BrowserDetailFallback } from "@/components/browser-detail-fallback";
 import { TorrentDetailContent } from "@/components/torrent-detail-content";
 import { details, type TorrentDetail } from "@/lib/apibay";
+import { logger } from "@/lib/logger";
+
+const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -19,7 +22,7 @@ export default async function TorrentDetailPage({ params }: Props) {
   try {
     detail = await details(id);
   } catch (error) {
-    console.error("[apibay]", error);
+    log.error("details failed", error);
     return <BrowserDetailFallback id={id} />;
   }
 

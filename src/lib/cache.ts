@@ -1,3 +1,7 @@
+import { logger } from "./logger";
+
+const log = logger.child("cache");
+
 export interface CacheLookup<V> {
   hit: boolean;
   /** true when the entry exists but is past its TTL */
@@ -42,6 +46,7 @@ export class TTLCache<V> {
       return fresh;
     } catch (error) {
       if (cached.stale) {
+        log.warn(`fetcher failed for ${key}; serving stale cache entry`, error);
         // Short retry TTL so stale fallbacks do not re-hit upstream every request.
         this.set(key, cached.value as V, 30_000);
         return cached.value as V;

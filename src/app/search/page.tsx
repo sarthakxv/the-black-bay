@@ -5,6 +5,9 @@ import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
 import { search, type TorrentSummary } from "@/lib/apibay";
+import { logger } from "@/lib/logger";
+
+const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -36,7 +39,7 @@ export default async function SearchPage({ searchParams }: Props) {
   try {
     results = await search(query, category);
   } catch (error) {
-    console.error("[apibay]", error);
+    log.error("search failed", error);
     failed = true;
   }
   return (

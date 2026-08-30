@@ -27,14 +27,17 @@ const catalog = [
 describe("QUICK_FILTERS", () => {
   it("exposes the quality and format tokens", () => {
     expect(QUICK_FILTERS).toEqual([
-      "720p",
       "1080p",
       "2160p",
+      "4K",
+      "UHD",
       "x264",
       "h264",
       "x265",
       "h265",
       "WEBRip",
+      "WEB-DL",
+      "BDRip",
       "BluRay",
       "HDR",
       "HEVC",

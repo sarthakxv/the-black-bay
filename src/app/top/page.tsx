@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { TopPageContent } from "@/components/top-page-content";
 import { top100, type TorrentSummary } from "@/lib/apibay";
+import { logger } from "@/lib/logger";
+
+const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -14,7 +17,7 @@ export default async function TopPage() {
   try {
     torrents = await top100("all");
   } catch (error) {
-    console.error("[apibay]", error);
+    log.error("top100 failed", error);
     failed = true;
   }
 
