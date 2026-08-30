@@ -124,7 +124,7 @@ export function ThemeSwitcher() {
         <DropdownMenu.Content
           sideOffset={4}
           align="end"
-          className="z-50 w-40 rounded-md border border-rule-strong bg-popover p-1 text-popover-foreground shadow-xs"
+          className="z-50 w-40 rounded-md border border-rule-strong bg-popover p-1 text-popover-foreground shadow-xs duration-150 ease-out [transform-origin:var(--radix-dropdown-menu-content-transform-origin,center)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95"
         >
           <DropdownMenu.Label className="px-2 py-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
             Appearance

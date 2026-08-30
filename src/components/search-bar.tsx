@@ -49,7 +49,7 @@ export function SearchBar({
             <Select.Content
               position="popper"
               sideOffset={4}
-              className="z-30 max-h-80 min-w-56 overflow-hidden rounded-md border border-rule-strong bg-popover shadow-xs"
+              className="z-30 max-h-80 min-w-56 overflow-hidden rounded-md border border-rule-strong bg-popover shadow-xs duration-150 ease-out [transform-origin:var(--radix-select-content-transform-origin,center)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95"
             >
               <Select.Viewport className="p-1">
                 <Select.Item
