@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Magnet } from "lucide-react";
+import { ArrowDown, Check, Copy, ExternalLink, Magnet } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -35,7 +35,6 @@ function SortLabel({
   onSort: (key: TorrentSortKey) => void;
 }) {
   const active = sort.key === sortKey;
-  const Icon = sort.direction === "asc" ? ArrowUp : ArrowDown;
   return (
     <button
       type="button"
@@ -47,7 +46,21 @@ function SortLabel({
       )}
     >
       {label}
-      {active ? <Icon aria-hidden="true" className="size-3" strokeWidth={1.75} /> : null}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-3 shrink-0 place-items-center transition-opacity duration-150 ease-out",
+          active ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <ArrowDown
+          strokeWidth={1.75}
+          className={cn(
+            "size-3 transition-transform duration-150 ease-out",
+            sort.direction === "asc" && "rotate-180",
+          )}
+        />
+      </span>
     </button>
   );
 }
