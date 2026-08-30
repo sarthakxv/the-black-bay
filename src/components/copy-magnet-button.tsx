@@ -43,7 +43,7 @@ export function CopyTextButton({
       onClick={() => void copy()}
       aria-label={compact ? (copied ? `${label} copied` : label) : undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md outline-none transition-colors duration-150",
+        "inline-flex items-center justify-center gap-2 rounded-md outline-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.97]",
         compact
           ? "size-8 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
           : "h-9 bg-primary px-3.5 text-[12px] font-medium text-primary-foreground hover:bg-primary/90",

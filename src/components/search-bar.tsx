@@ -88,7 +88,7 @@ export function SearchBar({
       <button
         type="submit"
         aria-label="Search"
-        className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-[12px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/90 sm:size-9 sm:px-0"
+        className="flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-[12px] font-medium text-primary-foreground transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] hover:bg-primary/90 sm:size-9 sm:px-0"
       >
         <Search className="size-4" strokeWidth={1.75} />
         <span className="sm:sr-only">Search</span>
