@@ -41,7 +41,7 @@ export function CopyTextButton({
     <button
       type="button"
       onClick={() => void copy()}
-      aria-label={compact ? `${label}${copied ? " — copied" : ""}` : undefined}
+      aria-label={compact ? (copied ? `${label} copied` : label) : undefined}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-md outline-none transition-colors duration-150",
         compact

@@ -19,12 +19,12 @@ export function TopPageContent({
 }) {
   return (
     <div>
-      <h1 className="text-[24px] font-bold leading-tight text-balance">Top 100 — {title}</h1>
+      <h1 className="text-[24px] font-bold leading-tight text-balance">Top 100 · {title}</h1>
       <div className="mt-4">
         <CategoryNav activeCode={activeCode} />
       </div>
       <div className="mt-5 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
-        <span>Index snapshot</span>
+        <span>Snapshot</span>
         <form>
           <button
             type="submit"

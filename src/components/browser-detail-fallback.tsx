@@ -36,7 +36,7 @@ export function BrowserDetailFallback({ id }: { id: number }) {
       <div className="border-y border-rule py-8" role="status" aria-live="polite">
         <p className="font-semibold">Connecting to the index…</p>
         <p className="mt-1 text-[13px] text-muted-foreground text-pretty">
-          Retrying the detail endpoint from the edge.
+          The server could not reach the index. Retrying…
         </p>
       </div>
     );
@@ -46,7 +46,7 @@ export function BrowserDetailFallback({ id }: { id: number }) {
     return (
       <ErrorState
         title="Could not load torrent"
-        message="The detail endpoint did not respond. Go back and try again."
+        message="The index did not respond. Go back and try again."
       />
     );
   }
