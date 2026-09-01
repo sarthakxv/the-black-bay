@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/app-header";
+import { config } from "@/lib/config";
+import { DEFAULT_DESCRIPTION, LAN_ROBOTS, SITE_NAME } from "@/lib/seo";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "theblackbay", template: "%s · theblackbay" },
-  description: "A quiet, fast index for torrent discovery.",
+  metadataBase: new URL(config.siteUrl),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: DEFAULT_DESCRIPTION,
+  robots: LAN_ROBOTS,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -88,4 +88,23 @@ describe("TTLCache", () => {
       throw new Error("boom");
     })).rejects.toThrow("boom");
   });
+
+  it("withCache coalesces concurrent misses for the same key into one fetch", async () => {
+    const cache = new TTLCache<string>(mockClock().now);
+    let calls = 0;
+    let release!: (value: string) => void;
+    const fetcher = () =>
+      new Promise<string>((resolve) => {
+        calls += 1;
+        release = resolve;
+      });
+
+    const first = cache.withCache("k", 100, fetcher);
+    const second = cache.withCache("k", 100, fetcher);
+    expect(calls).toBe(1);
+
+    release("fresh");
+    await expect(Promise.all([first, second])).resolves.toEqual(["fresh", "fresh"]);
+    expect(calls).toBe(1);
+  });
 });

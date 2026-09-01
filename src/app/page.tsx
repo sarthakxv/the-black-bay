@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { CategoryNav } from "@/components/category-nav";
@@ -5,11 +6,14 @@ import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
 import { top100, type TorrentSummary } from "@/lib/apibay";
 import { logger } from "@/lib/logger";
+import { homeSeo, toMetadata } from "@/lib/seo";
 
 const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = toMetadata(homeSeo());
 
 export default async function HomePage() {
   const generatedAt = Date.now();
