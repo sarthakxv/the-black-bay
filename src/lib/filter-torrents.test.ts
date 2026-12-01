@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { TorrentSummary } from "./apibay";
+import type { TorrentSummary } from "./torrent-model";
 import { filterTorrents, QUICK_FILTERS } from "./filter-torrents";
 
 function row(name: string): TorrentSummary {
+  const infoHash = "A".repeat(40);
   return {
-    id: 1,
+    id: infoHash,
     name,
-    infoHash: "ABC",
+    infoHash,
     category: 207,
     seeders: 1,
     leechers: 0,
     sizeBytes: 1,
-    numFiles: 1,
     addedUnix: 1,
-    username: "anon",
   };
 }
 

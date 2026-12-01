@@ -1,11 +1,14 @@
 import { z } from "zod";
+import { TTLCache } from "./cache";
 import { ALL_CATEGORY, categoryParentCode } from "./categories";
-import { infoHashSchema, type TorrentSummary } from "./torrent-model";
+import { config } from "./config";
+import { ApiError, fetchJson } from "./http";
+import { sanitizeDescription } from "./sanitize";
+import { infoHashSchema, type TorrentDetail, type TorrentSummary } from "./torrent-model";
 
-export const KNABEN_BASE_URL = "https://api.knaben.org";
+const KNABEN_BASE_URL = "https://api.knaben.org";
 
-// Knaben and APIBay have different category trees. Retain the app's category URLs
-// where the provider has an equivalent, and leave unmatched subcategories empty.
+// Translate the app's existing category URLs to Knaben's category IDs.
 const categoryMap = new Map<number, number[]>([
   [100, [1000000]], [101, [1001000, 1002000, 6007000]], [102, [1003000]],
   [104, [1002000]], [199, [1005000, 1006000]],
@@ -44,8 +47,8 @@ const listingCategories = new Map<number, number>([
   [9004000, 699], [9005000, 699], [10000000, 699], [10001000, 699],
 ]);
 
-export function knabenListingParams(category: number | "all", size: number): URLSearchParams | undefined {
-  const params = new URLSearchParams({ o: "seeders", d: "desc", s: String(size) });
+function knabenListingParams(category: number | "all"): URLSearchParams | undefined {
+  const params = new URLSearchParams({ o: "seeders", d: "desc", s: "150" });
   if (category === "all" || category === ALL_CATEGORY) return params;
   const mapped = categoryMap.get(category);
   if (!mapped) return undefined;
@@ -65,9 +68,9 @@ const rowSchema = z.object({
   description: z.string().nullish(),
 });
 
-export const knabenPayloadSchema = z.object({ hits: z.array(z.unknown()) });
+const knabenPayloadSchema = z.object({ hits: z.array(z.unknown()) });
 
-export function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: string }[] {
+function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: string }[] {
   const rows = new Map<string, { summary: TorrentSummary; description: string }>();
   let validRows = 0;
   for (const hit of hits) {
@@ -99,4 +102,59 @@ export function knabenRows(hits: unknown[]): { summary: TorrentSummary; descript
   }
   if (hits.length && validRows === 0) throw new Error("Invalid Knaben listing payload");
   return [...rows.values()];
+}
+
+let cooldown: ApiError | undefined;
+
+async function request(path: string, params: URLSearchParams) {
+  if (cooldown?.retryAt && cooldown.retryAt > Date.now()) throw cooldown;
+  try {
+    return await fetchJson(`${KNABEN_BASE_URL}${path}?${params}`, knabenPayloadSchema, {
+      timeoutMs: config.apiTimeoutMs,
+      retries: config.apiRetries,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && (error.retryAt ?? 0) > (cooldown?.retryAt ?? Date.now())) {
+      cooldown = error;
+    }
+    throw error;
+  }
+}
+
+const searchCache = new TTLCache<TorrentSummary[]>();
+const topCache = new TTLCache<TorrentSummary[]>();
+const detailCache = new TTLCache<TorrentDetail>();
+
+export async function search(query: string, category: number = ALL_CATEGORY): Promise<TorrentSummary[]> {
+  return searchCache.withCache(`${category}:${query}`, config.cacheTtlListingsMs, async () => {
+    const params = knabenListingParams(category);
+    if (!params) return [];
+    params.set("q", query);
+    params.set("dead", "");
+    const { hits } = await request("/v2/search", params);
+    return knabenRows(hits).map(({ summary }) => summary);
+  });
+}
+
+export async function top100(category: number | "all" = "all"): Promise<TorrentSummary[]> {
+  return topCache.withCache(String(category), config.cacheTtlListingsMs, async () => {
+    const params = knabenListingParams(category);
+    if (!params) return [];
+    const { hits } = await request("/v2/browse", params);
+    return knabenRows(hits).slice(0, 100).map(({ summary }) => summary);
+  });
+}
+
+export async function details(id: string): Promise<TorrentDetail> {
+  return detailCache.withCache(id, config.cacheTtlDetailsMs, async () => {
+    const params = new URLSearchParams({ q: id, sf: "hash", s: "10", dead: "", xxx: "" });
+    const { hits } = await request("/v2/search", params);
+    const row = knabenRows(hits).find(({ summary }) => summary.infoHash === id);
+    if (!row) throw new ApiError("Torrent not found", 404);
+    return { ...row.summary, descrHtml: sanitizeDescription(row.description) };
+  }, (error) => !isTorrentNotFound(error));
+}
+
+export function isTorrentNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
 }

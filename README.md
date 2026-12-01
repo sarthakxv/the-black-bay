@@ -1,6 +1,6 @@
 # theblackbay
 
-LAN-only torrent listing site for search, Top 100 browse, and detail pages. The app uses apibay.org and an in-memory cache.
+LAN-only torrent listing site for search, Top 100 browse, and detail pages. The app uses Knaben v2 and an in-memory cache. Torrent detail links use a 40-character BitTorrent info hash.
 
 ## Setup
 

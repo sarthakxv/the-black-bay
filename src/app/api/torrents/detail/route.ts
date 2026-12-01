@@ -1,4 +1,4 @@
-import { details, isTorrentNotFound } from "@/lib/apibay";
+import { details, isTorrentNotFound } from "@/lib/knaben";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
 import { parseTorrentId } from "@/lib/torrent-model";
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     if (isTorrentNotFound(error)) {
       return Response.json({ error: "torrent not found" }, { status: 404, headers: NOINDEX_HEADERS });
     }
-    logger.child("apibay/detail").error("upstream failed", error);
+    logger.child("knaben/detail").error("upstream failed", error);
     return upstreamErrorResponse(error);
   }
 }

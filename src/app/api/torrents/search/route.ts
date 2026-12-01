@@ -1,4 +1,4 @@
-import { search } from "@/lib/apibay";
+import { search } from "@/lib/knaben";
 import { ALL_CATEGORY, isValidCategory } from "@/lib/categories";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   try {
     return Response.json(await search(query, category), { headers: NOINDEX_HEADERS });
   } catch (error) {
-    logger.child("apibay/search").error("upstream failed", error);
+    logger.child("knaben/search").error("upstream failed", error);
     return upstreamErrorResponse(error);
   }
 }

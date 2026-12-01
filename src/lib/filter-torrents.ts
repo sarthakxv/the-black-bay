@@ -1,4 +1,4 @@
-import type { TorrentSummary } from "./apibay";
+import type { TorrentSummary } from "./torrent-model";
 
 export const QUICK_FILTERS = [
   "1080p",

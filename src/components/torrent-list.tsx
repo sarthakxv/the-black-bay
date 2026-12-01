@@ -5,8 +5,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Pagination } from "@/components/pagination";
 import { TorrentTable, type TableVariant } from "@/components/torrent-table";
-import type { TorrentSummary } from "@/lib/apibay";
-import type { TorrentId } from "@/lib/torrent-model";
+import type { TorrentSummary } from "@/lib/torrent-model";
 import { filterTorrents, QUICK_FILTERS } from "@/lib/filter-torrents";
 import { paginate } from "@/lib/paginate";
 import {
@@ -29,7 +28,7 @@ export function TorrentList({
   page?: number;
   generatedAt: number;
   variant?: Extract<TableVariant, "ranking" | "results">;
-  magnetById?: Record<TorrentId, string>;
+  magnetById?: Record<string, string>;
 }) {
   const [keyword, setKeyword] = useState("");
   const [tags, setTags] = useState<string[]>([]);

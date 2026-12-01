@@ -2,7 +2,7 @@
 
 ## What this is
 
-LAN-only torrent listing site (search, Top 100 browse, detail pages) — a stateless pass-through over apibay.org (The Pirate Bay's JSON API) with an in-memory TTL cache. No database, no background jobs. Read `docs/superpowers/specs/2026-08-26-theblackbay-design.md` first; upstream API quirks are documented in `docs/api-smoke-test.md`.
+LAN-only torrent listing site for search, Top 100, and detail pages. Knaben v2 supplies the data and an in-memory TTL cache stores responses. Read `docs/superpowers/specs/2026-08-26-theblackbay-design.md` first for the original design. Use the [Knaben v2 docs](https://knaben.org/api/v2/) for the current API.
 
 ## Commands
 
@@ -12,7 +12,7 @@ npm run build      # next build --turbopack
 npm run lint       # eslint
 npx tsc --noEmit   # typecheck
 npm test           # vitest run
-npx vitest run src/lib/apibay.test.ts   # single file
+npx vitest run src/lib/knaben.test.ts   # single file
 ```
 
 Test convention: unit tests live next to source as `*.test.ts` (`src/**/*.test.ts`), node environment. The `lib/` layer is pure and covered by tests; UI is verified by build + manual dev-server smoke checks, not tests.
@@ -23,16 +23,13 @@ Test convention: unit tests live next to source as `*.test.ts` (`src/**/*.test.t
 
 ## Architecture rules
 
-- **All upstream access goes through `src/lib/apibay.ts`** on the server. It sits on `lib/http.ts` (timeout + retry + JSON enforcement, `cache: "no-store"`) and `lib/cache.ts` (TTL map with stale-serve on failure). Schemas, normalization, and magnet building live in `src/lib/torrent-model.ts` — shared by server and client fallback code.
-- Every route/page that fetches apibay runs `export const runtime = "edge"`. Keep it (see gotcha 5); don't add node-runtime fetches.
-- On upstream failure, server pages render `BrowserListingFallback` / `BrowserDetailFallback`, which retry from the browser: precompiled top100 JSON fetched directly (CORS-open), then the same-origin proxy routes `src/app/api/apibay/{search,top,detail}`. Any new client-side fetching belongs in this fallback pattern.
-- Category tree lives in `src/lib/categories.ts`, deliberately separate from `apibay.ts`.
-- Torrent descriptions are sanitized with sanitize-html (`lib/sanitize.ts`) before rendering — never render `descr` raw.
+- Send all upstream requests through `src/lib/knaben.ts`. It uses `lib/http.ts` for timeouts, retries, and JSON validation and `lib/cache.ts` for caching and stale responses. `lib/torrent-model.ts` holds the shared response model and magnet builder.
+- Keep `export const runtime = "edge"` on pages and routes that fetch torrent data.
+- Use `BrowserListingFallback` and `BrowserDetailFallback` for browser retries through the same-origin `src/app/api/torrents/{search,top,detail}` routes.
+- Keep the app's category tree in `src/lib/categories.ts` and map its IDs in `src/lib/knaben.ts`.
+- Sanitize Knaben descriptions with `lib/sanitize.ts` before rendering.
 
-## Upstream API gotchas (verified, will bite you)
+## Knaben queries
 
-1. `q.php` returns a fake row `[{"id":"0","name":"No results returned",...}]` instead of `[]`. Detect no-results via `id === "0"`, never by array length.
-2. Field types differ per endpoint: `q.php` sends numbers as strings; `t.php`/precompiled top100 send real numbers. This is why the Zod schema uses `z.coerce.number()` throughout — do not "clean up" into plain `z.number()`.
-3. Dead endpoints hang ~20s before 404ing; keep `API_TIMEOUT_MS` well below that (default 8000).
-4. No pagination on search — one flat result set per query; paging is app-side (`lib/paginate.ts`).
-5. Upstream fetches fail on Vercel's Node runtime — this is why every fetching page/route declares `runtime = "edge"` and why the browser fallback exists. Don't drop either when adding routes.
+- Search fetches a bounded result set and paginates locally with `lib/paginate.ts`. Top 100 browses by seeder count and keeps the first 100 unique hashes.
+- Detail routes accept 40-character info hashes. Look up the hash with `sf=hash` and require an exact match in the results.

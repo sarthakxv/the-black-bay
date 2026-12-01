@@ -4,7 +4,7 @@ import { CategoryNav } from "@/components/category-nav";
 import { ErrorState } from "@/components/error-state";
 import { TorrentList } from "@/components/torrent-list";
 import { buildMagnetUri, type TorrentSummary } from "@/lib/torrent-model";
-import { config, DEFAULT_APIBAY_BASE_URL } from "@/lib/config";
+import { config } from "@/lib/config";
 
 export function TopPageContent({
   title,
@@ -44,7 +44,6 @@ export function TopPageContent({
             kind="top"
             category={activeCode ?? "all"}
             generatedAt={generatedAt}
-            allowDirect={config.torrentSource === "apibay" && config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
             magnetTrackers={config.magnetTrackers}
           />
         ) : torrents.length === 0 ? (

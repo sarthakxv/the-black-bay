@@ -1,11 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { details, search, top100 } from "./apibay";
-import { parseTorrentId, torrentDetailJsonSchema, torrentSummaryJsonSchema } from "./torrent-model";
-
-vi.mock("./config", async (importOriginal) => {
-  const original = await importOriginal<typeof import("./config")>();
-  return { ...original, config: { ...original.config, torrentSource: "knaben" } };
-});
+import { GET as getTorrentDetail } from "../app/api/torrents/detail/route";
+import { details, search, top100 } from "./knaben";
+import { buildMagnetUri, parseTorrentId, torrentDetailJsonSchema, torrentSummaryJsonSchema } from "./torrent-model";
 
 const hash = "9d86667f49f42712909c2888d346b37a17c44191";
 const hit = {
@@ -49,7 +45,7 @@ it.each([["all", null], [201, "3000000"]] as const)("browses Top 100 for %s in s
   expect(results.map((row) => row.seeders)).toEqual(hits.slice(0, 100).map((row) => row.seeders));
 });
 
-it("loads a standalone hash detail, sanitizes HTML, and leaves absent metadata unset", async () => {
+it("loads a standalone hash detail and sanitizes its HTML", async () => {
   const { requestedUrl } = stubHits([
     { ...hit, hash: "f".repeat(40) },
     { ...hit, description: "<p>About</p><script>alert(1)</script>" },
@@ -60,10 +56,26 @@ it("loads a standalone hash detail, sanitizes HTML, and leaves absent metadata u
   expect(requestedUrl().searchParams.get("q")).toBe(id);
   expect(requestedUrl().searchParams.get("sf")).toBe("hash");
   expect(detail).toMatchObject({ id, descrHtml: "<p>About</p>" });
-  expect(detail.numFiles).toBeUndefined();
+  expect(buildMagnetUri(detail, ["udp://tracker.example:1337/announce"])).toBe(
+    `magnet:?xt=urn:btih:${id}&dn=Ubuntu%20Desktop&tr=udp%3A%2F%2Ftracker.example%3A1337%2Fannounce`,
+  );
 });
 
 it("returns not found if there is no exact info hash match", async () => {
   stubHits([hit]);
   await expect(details("A".repeat(40))).rejects.toMatchObject({ status: 404 });
+});
+
+it("rejects old numeric detail IDs before querying upstream", async () => {
+  const { fetchMock } = stubHits([hit]);
+  const response = await getTorrentDetail(new Request("http://localhost/api/torrents/detail?id=123456"));
+  expect(response.status).toBe(400);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("caches identical Knaben searches", async () => {
+  const { fetchMock } = stubHits([]);
+  await search("cache-probe");
+  await search("cache-probe");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
