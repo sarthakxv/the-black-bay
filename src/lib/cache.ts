@@ -16,6 +16,7 @@ interface Entry<V> {
 
 export class TTLCache<V> {
   private store = new Map<string, Entry<V>>();
+  private inflight = new Map<string, Promise<V>>();
 
   constructor(private now: () => number = Date.now) {}
 
@@ -40,6 +41,25 @@ export class TTLCache<V> {
   async withCache(key: string, ttlMs: number, fetcher: () => Promise<V>): Promise<V> {
     const cached = this.get(key);
     if (cached.hit) return cached.value as V;
+
+    const pending = this.inflight.get(key);
+    if (pending) return pending;
+
+    const request = this.fetchAndStore(key, ttlMs, cached, fetcher);
+    this.inflight.set(key, request);
+    try {
+      return await request;
+    } finally {
+      if (this.inflight.get(key) === request) this.inflight.delete(key);
+    }
+  }
+
+  private async fetchAndStore(
+    key: string,
+    ttlMs: number,
+    cached: CacheLookup<V>,
+    fetcher: () => Promise<V>,
+  ): Promise<V> {
     try {
       const fresh = await fetcher();
       this.set(key, fresh, ttlMs);

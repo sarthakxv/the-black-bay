@@ -6,13 +6,12 @@ import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
 import { search, type TorrentSummary } from "@/lib/apibay";
 import { logger } from "@/lib/logger";
+import { searchSeo, toMetadata } from "@/lib/seo";
 
 const log = logger.child("apibay");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = { title: "Search" };
 
 interface Props {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -22,17 +21,23 @@ function firstString(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function parseSearchParams(params: { [key: string]: string | string[] | undefined }) {
+  const query = firstString(params.q)?.trim() ?? "";
+  const rawCat = firstString(params.cat);
+  const parsedCat = rawCat !== undefined ? Number.parseInt(rawCat, 10) : Number.NaN;
+  const category = isValidCategory(parsedCat) ? parsedCat : ALL_CATEGORY;
+  const page = Number.parseInt(firstString(params.page) ?? "", 10) || 1;
+  return { query, category, page };
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return toMetadata(searchSeo(parseSearchParams(await searchParams)));
+}
+
 export default async function SearchPage({ searchParams }: Props) {
   const generatedAt = Date.now();
-  const params = await searchParams;
-  const query = firstString(params.q)?.trim() ?? "";
+  const { query, category, page: requestedPage } = parseSearchParams(await searchParams);
   if (!query) redirect("/");
-
-  const rawCat = firstString(params.cat);
-  const category = rawCat !== undefined && isValidCategory(Number.parseInt(rawCat, 10))
-    ? Number.parseInt(rawCat, 10)
-    : ALL_CATEGORY;
-  const requestedPage = Number.parseInt(firstString(params.page) ?? "", 10) || 1;
 
   let results: TorrentSummary[] = [];
   let failed = false;

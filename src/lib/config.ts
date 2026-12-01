@@ -5,6 +5,8 @@ const DEFAULT_MAGNET_TRACKERS = [
   "udp://exodus.desync.com:6969/announce",
 ];
 
+export const DEFAULT_SITE_URL = "http://localhost:3000";
+
 function intEnv(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
@@ -18,7 +20,23 @@ function listEnv(name: string, fallback: string[]): string[] {
   return raw.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
+export function parseSiteUrl(value: string | undefined, fallback = DEFAULT_SITE_URL): string {
+  const raw = value?.trim();
+  if (!raw) return fallback;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return fallback;
+    return raw;
+  } catch {
+    return fallback;
+  }
+}
+
+const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const defaultSiteUrl = parseSiteUrl(vercelProductionHost ? `https://${vercelProductionHost}` : undefined);
+
 export const config = {
+  siteUrl: parseSiteUrl(process.env.SITE_URL, defaultSiteUrl),
   apibayBaseUrl: process.env.APIBAY_BASE_URL || "https://apibay.org",
   apiTimeoutMs: intEnv("API_TIMEOUT_MS", 8000),
   apiRetries: intEnv("API_RETRIES", 2),
