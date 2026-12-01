@@ -14,7 +14,6 @@ import { homeSeo, toMetadata } from "@/lib/seo";
 const log = logger.child("apibay");
 
 export const runtime = "edge";
-export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = toMetadata(homeSeo());

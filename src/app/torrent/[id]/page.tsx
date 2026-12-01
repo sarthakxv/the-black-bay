@@ -13,7 +13,6 @@ import { buildMagnetUri, parseTorrentId } from "@/lib/torrent-model";
 const log = logger.child("apibay");
 
 export const runtime = "edge";
-export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
 
 interface Props {
