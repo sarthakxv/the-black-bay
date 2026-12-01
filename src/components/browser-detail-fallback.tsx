@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/error-state";
 import { IndexLoading } from "@/components/index-loading";
 import { TorrentDetailContent } from "@/components/torrent-detail-content";
 import { ApiError, BROWSER_PROXY_OPTIONS, fetchJson } from "@/lib/http";
-import { buildMagnetUri, torrentDetailJsonSchema, type TorrentDetail } from "@/lib/torrent-model";
+import { buildMagnetUri, torrentDetailJsonSchema, type TorrentDetail, type TorrentId } from "@/lib/torrent-model";
 
 type State =
   | { status: "loading" }
@@ -14,7 +14,7 @@ type State =
   | { status: "not-found" }
   | { status: "error" };
 
-export function BrowserDetailFallback({ id, magnetTrackers }: { id: number; magnetTrackers: string[] }) {
+export function BrowserDetailFallback({ id, magnetTrackers }: { id: TorrentId; magnetTrackers: string[] }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {

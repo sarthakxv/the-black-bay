@@ -44,9 +44,11 @@ export function TopPageContent({
             kind="top"
             category={activeCode ?? "all"}
             generatedAt={generatedAt}
-            allowDirect={config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
+            allowDirect={config.torrentSource === "apibay" && config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
             magnetTrackers={config.magnetTrackers}
           />
+        ) : torrents.length === 0 ? (
+          <p className="py-8 text-sm text-muted-foreground">No torrents found in this category.</p>
         ) : (
           <TorrentList
             torrents={torrents}

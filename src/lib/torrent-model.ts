@@ -1,17 +1,19 @@
 import { z } from "zod";
 import { config } from "./config";
 
+export type TorrentId = number | string;
+
 export interface TorrentSummary {
-  id: number;
+  id: TorrentId;
   name: string;
   infoHash: string;
   category: number;
   seeders: number;
   leechers: number;
   sizeBytes: number;
-  numFiles: number;
-  addedUnix: number;
-  username: string;
+  numFiles?: number;
+  addedUnix?: number;
+  username?: string;
   status?: string;
   imdb?: string;
 }
@@ -20,19 +22,19 @@ export interface TorrentDetail extends TorrentSummary {
   descrHtml: string;
 }
 
-const infoHashSchema = z.string().regex(/^[a-f0-9]{40}$/i);
+export const infoHashSchema = z.string().regex(/^[a-f0-9]{40}$/i);
 
 export const torrentSummaryJsonSchema = z.object({
-  id: z.number(),
+  id: z.union([z.number(), infoHashSchema]),
   name: z.string(),
   infoHash: infoHashSchema,
   category: z.number(),
   seeders: z.number(),
   leechers: z.number(),
   sizeBytes: z.number(),
-  numFiles: z.number(),
-  addedUnix: z.number(),
-  username: z.string(),
+  numFiles: z.number().optional(),
+  addedUnix: z.number().optional(),
+  username: z.string().optional(),
   status: z.string().optional(),
   imdb: z.string().optional(),
 });
@@ -105,7 +107,8 @@ export function listingsFromPayload(payload: unknown): TorrentSummary[] {
   return summaries;
 }
 
-export function parseTorrentId(raw: string | null): number | undefined {
+export function parseTorrentId(raw: string | null): TorrentId | undefined {
+  if (raw !== null && infoHashSchema.safeParse(raw).success) return raw.toUpperCase();
   if (raw === null || !/^\d+$/.test(raw)) return undefined;
   const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;

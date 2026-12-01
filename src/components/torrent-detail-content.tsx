@@ -29,13 +29,16 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
   const parentCode = categoryParentCode(detail.category);
   const parentLabel = categoryParentLabel(detail.category);
   const childLabel = categoryLeafLabel(detail.category);
+  const added = formatDateLong(detail.addedUnix);
+  const uploader = detail.username ?? "—";
+  const fileCount = detail.numFiles === undefined ? "—" : numberFormat.format(detail.numFiles);
   const stats = [
     { label: "Seeders", value: numberFormat.format(detail.seeders), tone: "text-seed" },
     { label: "Leechers", value: numberFormat.format(detail.leechers), tone: "text-leech" },
     { label: "Size", value: formatSize(detail.sizeBytes) },
-    { label: "Added", value: formatDateLong(detail.addedUnix) },
-    { label: "Uploader", value: detail.username },
-    { label: "Contents", value: `${numberFormat.format(detail.numFiles)} ${detail.numFiles === 1 ? "file" : "files"}` },
+    { label: "Added", value: added },
+    { label: "Uploader", value: uploader },
+    { label: "Contents", value: detail.numFiles === undefined ? fileCount : `${fileCount} ${detail.numFiles === 1 ? "file" : "files"}` },
     { label: "Category", value: childLabel },
   ];
 
@@ -54,7 +57,7 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
         <h1 className="break-words text-[28px] font-bold leading-[1.2] text-balance">{displayName}</h1>
         {tags ? <p className="mt-2 text-[12px] text-muted-foreground text-pretty">{tags}</p> : null}
         <p className={`text-[13px] text-muted-foreground text-pretty ${tags ? "mt-1" : "mt-2"}`}>
-          {childLabel} · {formatSize(detail.sizeBytes)} · {formatDateLong(detail.addedUnix)}
+          {childLabel} · {formatSize(detail.sizeBytes)} · {added}
         </p>
         <div className="mt-3 flex min-h-6 flex-wrap items-center gap-2 text-[11px]">
           {detail.status ? (
@@ -108,16 +111,18 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
               <span className="block break-all font-mono text-[11px] leading-5">{detail.name}</span>
             </MetadataRow>
             <MetadataRow label="Category">{parentLabel} / {childLabel}</MetadataRow>
-            <MetadataRow label="Uploader">{detail.username}</MetadataRow>
+            <MetadataRow label="Uploader">{uploader}</MetadataRow>
             <MetadataRow label="Added">
-              <time dateTime={new Date(detail.addedUnix * 1000).toISOString()}>{formatDateLong(detail.addedUnix)}</time>
+              {detail.addedUnix === undefined ? added : <time dateTime={new Date(detail.addedUnix * 1000).toISOString()}>{added}</time>}
             </MetadataRow>
-            <MetadataRow label="File count">{numberFormat.format(detail.numFiles)}</MetadataRow>
+            <MetadataRow label="File count">{fileCount}</MetadataRow>
           </dl>
           <dl>
-            <MetadataRow label="Torrent ID"><span className="font-mono tabular-nums">{detail.id}</span></MetadataRow>
+            {typeof detail.id === "number" ? (
+              <MetadataRow label="Torrent ID"><span className="font-mono tabular-nums">{detail.id}</span></MetadataRow>
+            ) : null}
             <MetadataRow label="IMDb">{detail.imdb ?? "—"}</MetadataRow>
-            <MetadataRow label="Status">{detail.status ?? "Standard"}</MetadataRow>
+            <MetadataRow label="Status">{detail.status ?? (typeof detail.id === "number" ? "Standard" : "—")}</MetadataRow>
             <MetadataRow label="Swarm total">
               <span className="tabular-nums">{numberFormat.format(detail.seeders + detail.leechers)} peers</span>
             </MetadataRow>

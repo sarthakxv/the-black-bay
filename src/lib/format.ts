@@ -37,18 +37,18 @@ export function formatSize(bytes: number): string {
   return `${exponent === 0 ? value : value.toFixed(1)} ${UNITS[exponent]}`;
 }
 
-export function formatDate(unixSeconds: number): string {
-  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
+export function formatDate(unixSeconds: number | undefined): string {
+  if (unixSeconds === undefined || !Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
   return new Date(unixSeconds * 1000).toISOString().slice(0, 10);
 }
 
-export function formatDateLong(unixSeconds: number): string {
-  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
+export function formatDateLong(unixSeconds: number | undefined): string {
+  if (unixSeconds === undefined || !Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
   return LONG_DATE_FORMATTER.format(new Date(unixSeconds * 1000));
 }
 
-export function formatRelativeAge(unixSeconds: number, now = Date.now()): string {
-  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
+export function formatRelativeAge(unixSeconds: number | undefined, now = Date.now()): string {
+  if (unixSeconds === undefined || !Number.isFinite(unixSeconds) || unixSeconds <= 0) return "—";
   const seconds = Math.max(0, Math.floor((now - unixSeconds * 1000) / 1000));
   if (seconds < 60) return "now";
   const minutes = Math.floor(seconds / 60);

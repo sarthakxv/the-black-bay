@@ -2,6 +2,7 @@ import type { ZodType } from "zod";
 import { TTLCache } from "./cache";
 import { config } from "./config";
 import { ApiError, fetchJson } from "./http";
+import { KNABEN_BASE_URL, knabenListingParams, knabenPayloadSchema, knabenRows } from "./knaben";
 import { sanitizeDescription } from "./sanitize";
 import { ALL_CATEGORY } from "./categories";
 import {
@@ -10,6 +11,7 @@ import {
   listingsFromPayload,
   toSummary,
   type TorrentDetail,
+  type TorrentId,
   type TorrentSummary,
 } from "./torrent-model";
 
@@ -21,18 +23,19 @@ export {
   torrentSummaryJsonSchema,
 } from "./torrent-model";
 
-let cooldown: ApiError | undefined;
+const cooldowns = new Map<string, ApiError>();
 
-async function request<T>(path: string, schema: ZodType<T>): Promise<T> {
+async function request<T>(base: string, path: string, schema: ZodType<T>): Promise<T> {
+  const cooldown = cooldowns.get(base);
   if (cooldown?.retryAt && cooldown.retryAt > Date.now()) throw cooldown;
   try {
-    return await fetchJson(`${config.apibayBaseUrl}${path}`, schema, {
+    return await fetchJson(`${base}${path}`, schema, {
       timeoutMs: config.apiTimeoutMs,
       retries: config.apiRetries,
     });
   } catch (error) {
-    if (error instanceof ApiError && (error.retryAt ?? 0) > (cooldown?.retryAt ?? Date.now())) {
-      cooldown = error;
+    if (error instanceof ApiError && (error.retryAt ?? 0) > (cooldowns.get(base)?.retryAt ?? Date.now())) {
+      cooldowns.set(base, error);
     }
     throw error;
   }
@@ -43,25 +46,46 @@ const topCache = new TTLCache<TorrentSummary[]>();
 const detailCache = new TTLCache<TorrentDetail>();
 
 export async function search(query: string, category: number = ALL_CATEGORY): Promise<TorrentSummary[]> {
-  const key = `${query}:${category}`;
+  const key = `${config.torrentSource}:${category}:${query}`;
   return searchCache.withCache(key, config.cacheTtlListingsMs, async () => {
-    const payload = await request(`/q.php?q=${encodeURIComponent(query)}&cat=${category}`, listingPayloadSchema);
+    if (config.torrentSource === "knaben") {
+      const params = knabenListingParams(category, 150);
+      if (!params) return [];
+      params.set("q", query);
+      params.set("dead", "");
+      const { hits } = await request(KNABEN_BASE_URL, `/v2/search?${params}`, knabenPayloadSchema);
+      return knabenRows(hits).map(({ summary }) => summary);
+    }
+    const payload = await request(config.apibayBaseUrl, `/q.php?q=${encodeURIComponent(query)}&cat=${category}`, listingPayloadSchema);
     return listingsFromPayload(payload);
   });
 }
 
 export async function top100(category: number | "all" = "all"): Promise<TorrentSummary[]> {
-  const key = `top:${category}`;
+  const key = `${config.torrentSource}:top:${category}`;
   return topCache.withCache(key, config.cacheTtlListingsMs, async () => {
-    const payload = await request(`/precompiled/data_top100_${category}.json`, listingPayloadSchema);
+    if (config.torrentSource === "knaben") {
+      const params = knabenListingParams(category, 150);
+      if (!params) return [];
+      const { hits } = await request(KNABEN_BASE_URL, `/v2/browse?${params}`, knabenPayloadSchema);
+      return knabenRows(hits).slice(0, 100).map(({ summary }) => summary);
+    }
+    const payload = await request(config.apibayBaseUrl, `/precompiled/data_top100_${category}.json`, listingPayloadSchema);
     return listingsFromPayload(payload);
   });
 }
 
-export async function details(id: number): Promise<TorrentDetail> {
+export async function details(id: TorrentId): Promise<TorrentDetail> {
   const key = `details:${id}`;
   return detailCache.withCache(key, config.cacheTtlDetailsMs, async () => {
-    const row = await request(`/t.php?id=${id}`, detailPayloadSchema);
+    if (typeof id === "string") {
+      const params = new URLSearchParams({ q: id, sf: "hash", s: "10", dead: "", xxx: "" });
+      const { hits } = await request(KNABEN_BASE_URL, `/v2/search?${params}`, knabenPayloadSchema);
+      const row = knabenRows(hits).find(({ summary }) => summary.infoHash === id);
+      if (!row) throw new ApiError("Torrent not found", 404);
+      return { ...row.summary, descrHtml: sanitizeDescription(row.description) };
+    }
+    const row = await request(config.apibayBaseUrl, `/t.php?id=${id}`, detailPayloadSchema);
     if (row === null) throw new ApiError("Torrent not found", 404);
     if (row.id !== id) throw new ApiError("Upstream returned the wrong torrent");
     const summary = toSummary(row);

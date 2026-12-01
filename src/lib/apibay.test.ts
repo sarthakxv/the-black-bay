@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildMagnetUri, details, isTorrentNotFound, listingsFromPayload, search, top100, type TorrentSummary } from "./apibay";
 import { parseTorrentId } from "./torrent-model";
 
+vi.mock("./config", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./config")>();
+  return { ...original, config: { ...original.config, torrentSource: "apibay" } };
+});
+
 // q.php shape: numeric fields as STRINGS (smoke test quirk #3)
 const stringRow = {
   id: "59191690",

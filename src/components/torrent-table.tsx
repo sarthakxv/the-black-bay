@@ -16,6 +16,7 @@ import { categoryLeafLabel } from "@/lib/categories";
 import { formatDateLong, formatReleaseTags, formatRelativeAge, formatSize } from "@/lib/format";
 import { parseRelease } from "@/lib/release-parser";
 import type { TorrentSummary } from "@/lib/apibay";
+import type { TorrentId } from "@/lib/torrent-model";
 import type { TorrentSort, TorrentSortKey } from "@/lib/sort-torrents";
 import { cn } from "@/lib/utils";
 
@@ -105,10 +106,10 @@ export function TorrentTable({
   torrents: TorrentSummary[];
   variant?: TableVariant;
   generatedAt: number;
-  magnetById?: Record<number, string>;
+  magnetById?: Record<TorrentId, string>;
   sort?: TorrentSort;
   onSort?: (key: TorrentSortKey) => void;
-  originalRankById?: ReadonlyMap<number, number>;
+  originalRankById?: ReadonlyMap<TorrentId, number>;
 }) {
   const sortable = sort !== undefined && onSort !== undefined;
   const ranked = variant === "trending" || variant === "ranking";
@@ -190,9 +191,11 @@ export function TorrentTable({
                   {numberFormat.format(torrent.leechers)}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums text-muted-foreground xl:table-cell">
-                  <time dateTime={new Date(torrent.addedUnix * 1000).toISOString()} title={formatDateLong(torrent.addedUnix)}>
-                    {formatRelativeAge(torrent.addedUnix, generatedAt)}
-                  </time>
+                  {torrent.addedUnix === undefined ? "—" : (
+                    <time dateTime={new Date(torrent.addedUnix * 1000).toISOString()} title={formatDateLong(torrent.addedUnix)}>
+                      {formatRelativeAge(torrent.addedUnix, generatedAt)}
+                    </time>
+                  )}
                 </TableCell>
                 {variant === "ranking" ? (
                   <TableCell className="pr-0">

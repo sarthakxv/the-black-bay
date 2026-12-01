@@ -1,6 +1,7 @@
 import { ALL_CATEGORY, categoryLabel, categoryLeafLabel } from "./categories";
 import { formatDate, formatSize } from "./format";
 import { parseRelease } from "./release-parser";
+import type { TorrentId } from "./torrent-model";
 
 export const SITE_NAME = "theblackbay";
 export const DEFAULT_DESCRIPTION = "A quiet, fast index for torrent discovery.";
@@ -85,11 +86,11 @@ export function torrentSeo({
   sizeBytes,
   addedUnix,
 }: {
-  id: number;
+  id: TorrentId;
   name: string;
   category: number;
   sizeBytes: number;
-  addedUnix: number;
+  addedUnix?: number;
 }): PageSeo {
   const parsed = parseRelease(name);
   return {

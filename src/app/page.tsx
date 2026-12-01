@@ -53,7 +53,7 @@ export default async function HomePage() {
               kind="trending"
               category="all"
               generatedAt={generatedAt}
-              allowDirect={config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
+              allowDirect={config.torrentSource === "apibay" && config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
             />
           ) : (
             <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />

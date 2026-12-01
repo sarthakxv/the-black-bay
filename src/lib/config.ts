@@ -38,6 +38,7 @@ const defaultSiteUrl = parseSiteUrl(vercelProductionHost ? `https://${vercelProd
 
 export const config = {
   siteUrl: parseSiteUrl(process.env.SITE_URL, defaultSiteUrl),
+  torrentSource: process.env.TORRENT_SOURCE === "apibay" ? "apibay" : "knaben",
   apibayBaseUrl: process.env.APIBAY_BASE_URL?.trim().replace(/\/+$/, "") || DEFAULT_APIBAY_BASE_URL,
   apiTimeoutMs: Math.max(1, Math.min(15_000, intEnv("API_TIMEOUT_MS", 8000))),
   apiRetries: Math.max(0, Math.min(3, intEnv("API_RETRIES", 2))),
