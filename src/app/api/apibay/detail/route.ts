@@ -5,6 +5,7 @@ import { parseTorrentId } from "@/lib/torrent-model";
 import { upstreamErrorResponse } from "../upstream-error";
 
 export const runtime = "edge";
+export const preferredRegion = "fra1";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
