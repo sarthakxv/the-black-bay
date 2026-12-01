@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/error-state";
+import { IndexLoading } from "@/components/index-loading";
 import { TorrentList } from "@/components/torrent-list";
 import { TorrentTable } from "@/components/torrent-table";
 import {
@@ -91,14 +92,7 @@ export function BrowserListingFallback(props: Props) {
   }, [category, kind, query, searchCategory]);
 
   if (state.status === "loading") {
-    return (
-      <div className="border-y border-rule py-8" role="status" aria-live="polite">
-        <p className="font-semibold">Connecting to the index…</p>
-        <p className="mt-1 text-[13px] text-muted-foreground text-pretty">
-          The server could not reach the index. Retrying from your browser.
-        </p>
-      </div>
-    );
+    return <IndexLoading className="border-y border-rule" retrying />;
   }
 
   if (state.status === "error") return <ErrorState />;

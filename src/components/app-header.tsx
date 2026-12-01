@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
@@ -38,7 +39,8 @@ export function AppHeader() {
   return (
     <header className="h-12 border-b border-rule bg-card">
       <div className="page-shell flex h-full items-center justify-between">
-        <Link href="/" className="text-[18px] font-bold text-foreground text-balance">
+        <Link href="/" className="flex items-center gap-2 text-[18px] font-bold text-foreground">
+          <Image src="/icon.png" alt="" width={28} height={28} loading="eager" unoptimized />
           theblackbay
         </Link>
         <nav aria-label="Primary navigation" className="flex h-full items-center gap-3 sm:gap-6">

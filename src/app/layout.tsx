@@ -18,7 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>
-      <body className="min-h-dvh antialiased">
+      <body className="flex min-h-dvh flex-col antialiased">
         <a
           href="#main-content"
           className="fixed left-3 top-3 z-50 -translate-y-20 rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground focus:translate-y-0"
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <AppHeader />
-        <main id="main-content" className="page-shell py-7 sm:py-8 lg:pb-16">{children}</main>
+        <main id="main-content" className="page-shell flex flex-1 flex-col py-7 sm:py-8 lg:pb-16">{children}</main>
       </body>
     </html>
   );

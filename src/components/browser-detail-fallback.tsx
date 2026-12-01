@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/error-state";
+import { IndexLoading } from "@/components/index-loading";
 import { TorrentDetailContent } from "@/components/torrent-detail-content";
 import { torrentDetailJsonSchema, type TorrentDetail } from "@/lib/torrent-model";
 
@@ -32,14 +33,7 @@ export function BrowserDetailFallback({ id }: { id: number }) {
   }, [id]);
 
   if (state.status === "loading") {
-    return (
-      <div className="border-y border-rule py-8" role="status" aria-live="polite">
-        <p className="font-semibold">Connecting to the index…</p>
-        <p className="mt-1 text-[13px] text-muted-foreground text-pretty">
-          The server could not reach the index. Retrying…
-        </p>
-      </div>
-    );
+    return <IndexLoading className="flex-1" retrying />;
   }
 
   if (state.status === "error") {
