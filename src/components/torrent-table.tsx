@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowDown, Check, Copy, ExternalLink, Magnet } from "lucide-react";
+import { ArrowDown, ExternalLink, Magnet } from "lucide-react";
+import { CopyTextButton } from "@/components/copy-magnet-button";
 import {
   Table,
   TableBody,
@@ -66,45 +67,6 @@ function SortLabel({
   );
 }
 
-function CopyAction({ magnet, name }: { magnet: string; name: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(magnet);
-    } catch {
-      const area = document.createElement("textarea");
-      area.value = magnet;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand("copy");
-      document.body.removeChild(area);
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      aria-label={`Copy magnet for ${name}`}
-      className="flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
-    >
-      {copied ? (
-        <Check className="size-3.5 animate-in fade-in zoom-in-95 duration-150 text-seed" />
-      ) : (
-        <Copy className="size-3.5 animate-in fade-in zoom-in-95 duration-150" />
-      )}
-      <span className="sr-only" role="status" aria-live="polite">
-        {copied ? "Magnet copied" : ""}
-      </span>
-    </button>
-  );
-}
-
 function RowActions({ torrent, magnet, compact = false }: { torrent: TorrentSummary; magnet: string; compact?: boolean }) {
   return (
     <div className={cn("flex items-center justify-end", !compact && "opacity-100 transition-opacity duration-150 ease-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100")}>
@@ -115,7 +77,7 @@ function RowActions({ torrent, magnet, compact = false }: { torrent: TorrentSumm
       >
         <Magnet className="size-3.5" strokeWidth={1.75} />
       </a>
-      <CopyAction magnet={magnet} name={torrent.name} />
+      <CopyTextButton text={magnet} label={`Copy magnet for ${torrent.name}`} compact />
       {torrent.imdb ? (
         <a
           href={`https://www.imdb.com/title/${torrent.imdb}/`}
@@ -157,7 +119,7 @@ export function TorrentTable({
   }
 
   const originalRank = useMemo(
-    () => new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
+    () => originalRankById ?? new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
     [originalRankById, torrents],
   );
   const parsedById = useMemo(

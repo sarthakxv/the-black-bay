@@ -2,6 +2,7 @@ import { top100 } from "@/lib/apibay";
 import { isValidCategory } from "@/lib/categories";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
+import { upstreamErrorResponse } from "../upstream-error";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,6 @@ export async function GET(request: Request) {
     return Response.json(await top100(category), { headers: NOINDEX_HEADERS });
   } catch (error) {
     logger.child("apibay/top").error("upstream failed", error);
-    return Response.json({ error: "upstream unavailable" }, { status: 502, headers: NOINDEX_HEADERS });
+    return upstreamErrorResponse(error);
   }
 }

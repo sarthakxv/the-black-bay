@@ -1,20 +1,22 @@
 import { RefreshCw } from "lucide-react";
 import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { CategoryNav } from "@/components/category-nav";
+import { ErrorState } from "@/components/error-state";
 import { TorrentList } from "@/components/torrent-list";
 import { buildMagnetUri, type TorrentSummary } from "@/lib/torrent-model";
+import { config, DEFAULT_APIBAY_BASE_URL } from "@/lib/config";
 
 export function TopPageContent({
   title,
   torrents,
   activeCode,
-  failed,
+  failure,
   generatedAt,
 }: {
   title: string;
   torrents: TorrentSummary[];
   activeCode?: number;
-  failed: boolean;
+  failure?: "retry" | "cooldown";
   generatedAt: number;
 }) {
   return (
@@ -36,8 +38,15 @@ export function TopPageContent({
         </form>
       </div>
       <div className="mt-1">
-        {failed ? (
-          <BrowserListingFallback kind="top" category={activeCode ?? "all"} generatedAt={generatedAt} />
+        {failure === "cooldown" ? <ErrorState /> : failure === "retry" ? (
+          <BrowserListingFallback
+            key={activeCode ?? "all"}
+            kind="top"
+            category={activeCode ?? "all"}
+            generatedAt={generatedAt}
+            allowDirect={config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
+            magnetTrackers={config.magnetTrackers}
+          />
         ) : (
           <TorrentList
             torrents={torrents}

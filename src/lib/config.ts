@@ -6,6 +6,7 @@ const DEFAULT_MAGNET_TRACKERS = [
 ];
 
 export const DEFAULT_SITE_URL = "http://localhost:3000";
+export const DEFAULT_APIBAY_BASE_URL = "https://apibay.org";
 
 function intEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -37,9 +38,9 @@ const defaultSiteUrl = parseSiteUrl(vercelProductionHost ? `https://${vercelProd
 
 export const config = {
   siteUrl: parseSiteUrl(process.env.SITE_URL, defaultSiteUrl),
-  apibayBaseUrl: process.env.APIBAY_BASE_URL || "https://apibay.org",
-  apiTimeoutMs: intEnv("API_TIMEOUT_MS", 8000),
-  apiRetries: intEnv("API_RETRIES", 2),
+  apibayBaseUrl: process.env.APIBAY_BASE_URL?.trim().replace(/\/+$/, "") || DEFAULT_APIBAY_BASE_URL,
+  apiTimeoutMs: Math.max(1, Math.min(15_000, intEnv("API_TIMEOUT_MS", 8000))),
+  apiRetries: Math.max(0, Math.min(3, intEnv("API_RETRIES", 2))),
   cacheTtlListingsMs: intEnv("CACHE_TTL_LISTINGS_MS", 600_000),
   cacheTtlDetailsMs: intEnv("CACHE_TTL_DETAILS_MS", 300_000),
   magnetTrackers: listEnv("MAGNET_TRACKERS", DEFAULT_MAGNET_TRACKERS),

@@ -1,40 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/error-state";
 import { IndexLoading } from "@/components/index-loading";
 import { TorrentDetailContent } from "@/components/torrent-detail-content";
-import { torrentDetailJsonSchema, type TorrentDetail } from "@/lib/torrent-model";
+import { ApiError, BROWSER_PROXY_OPTIONS, fetchJson } from "@/lib/http";
+import { buildMagnetUri, torrentDetailJsonSchema, type TorrentDetail } from "@/lib/torrent-model";
 
 type State =
   | { status: "loading" }
   | { status: "success"; detail: TorrentDetail }
+  | { status: "not-found" }
   | { status: "error" };
 
-export function BrowserDetailFallback({ id }: { id: number }) {
+export function BrowserDetailFallback({ id, magnetTrackers }: { id: number; magnetTrackers: string[] }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
-    let active = true;
-    fetch(`/api/apibay/detail?id=${id}`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`detail HTTP ${response.status}`);
-        return torrentDetailJsonSchema.parse(await response.json());
-      })
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetchJson(`/api/apibay/detail?id=${id}`, torrentDetailJsonSchema, {
+      ...BROWSER_PROXY_OPTIONS, signal,
+    })
       .then((detail) => {
-        if (active) setState({ status: "success", detail });
+        if (!signal.aborted) setState({ status: "success", detail });
       })
-      .catch(() => {
-        if (active) setState({ status: "error" });
+      .catch((error: unknown) => {
+        if (signal.aborted) return;
+        setState({ status: error instanceof ApiError && error.status === 404 ? "not-found" : "error" });
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [id]);
 
   if (state.status === "loading") {
     return <IndexLoading className="flex-1" retrying />;
   }
+
+  if (state.status === "not-found") notFound();
 
   if (state.status === "error") {
     return (
@@ -45,5 +48,5 @@ export function BrowserDetailFallback({ id }: { id: number }) {
     );
   }
 
-  return <TorrentDetailContent detail={state.detail} />;
+  return <TorrentDetailContent detail={state.detail} magnet={buildMagnetUri(state.detail, magnetTrackers)} />;
 }

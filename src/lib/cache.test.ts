@@ -82,6 +82,51 @@ describe("TTLCache", () => {
     expect(second).toBe("old");
   });
 
+  it("expires stale entries even when refresh failures extend the retry window", async () => {
+    const clock = mockClock();
+    const cache = new TTLCache<string>(clock.now, { entries: 2, bytes: 100, staleMs: 500 });
+    const failing = async () => { throw new Error("upstream down"); };
+    cache.set("k", "old", 100);
+    clock.advance(200);
+    await expect(cache.withCache("k", 100, failing)).resolves.toBe("old");
+    clock.advance(400);
+    await expect(cache.withCache("k", 100, failing)).rejects.toThrow("upstream down");
+  });
+
+  it("evicts the least recently used entry at the entry limit", () => {
+    const cache = new TTLCache<string>(mockClock().now, { entries: 2, bytes: 100, staleMs: 500 });
+    cache.set("a", "first", 100);
+    cache.set("b", "second", 100);
+    cache.get("a");
+    cache.set("c", "third", 100);
+
+    expect(cache.get("a").hit).toBe(true);
+    expect(cache.get("b").hit).toBe(false);
+    expect(cache.get("c").hit).toBe(true);
+  });
+
+  it("bounds the total size and skips values too large to cache", () => {
+    const cache = new TTLCache<string>(mockClock().now, { entries: 10, bytes: 40, staleMs: 500 });
+    cache.set("a", "0123456789", 100);
+    cache.set("b", "0123456789", 100);
+    cache.set("c", "x".repeat(40), 100);
+
+    expect(cache.get("a").hit).toBe(false);
+    expect(cache.get("b").hit).toBe(true);
+    expect(cache.get("c").hit).toBe(false);
+  });
+
+  it("clears stale entries when a refresh failure rules out serving stale data", async () => {
+    const clock = mockClock();
+    const cache = new TTLCache<string>(clock.now);
+    cache.set("k", "removed torrent", 100);
+    clock.advance(100);
+
+    const failure = new Error("not found");
+    await expect(cache.withCache("k", 100, async () => { throw failure; }, () => false)).rejects.toBe(failure);
+    expect(cache.get("k")).toEqual({ hit: false, stale: false });
+  });
+
   it("withCache rethrows when there is nothing stale to fall back on", async () => {
     const cache = new TTLCache<string>(mockClock().now);
     await expect(cache.withCache("k", 100, async () => {

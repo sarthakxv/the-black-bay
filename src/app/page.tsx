@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { CategoryNav } from "@/components/category-nav";
+import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
 import { top100, type TorrentSummary } from "@/lib/apibay";
+import { config, DEFAULT_APIBAY_BASE_URL } from "@/lib/config";
+import { isUpstreamCoolingDown } from "@/lib/http";
 import { logger } from "@/lib/logger";
 import { homeSeo, toMetadata } from "@/lib/seo";
 
@@ -18,12 +21,12 @@ export const metadata: Metadata = toMetadata(homeSeo());
 export default async function HomePage() {
   const generatedAt = Date.now();
   let previews: TorrentSummary[] = [];
-  let failed = false;
+  let failure: "retry" | "cooldown" | undefined;
   try {
     previews = (await top100("all")).slice(0, 10);
   } catch (error) {
     log.error("top100 failed", error);
-    failed = true;
+    failure = isUpstreamCoolingDown(error) ? "cooldown" : "retry";
   }
 
   return (
@@ -45,8 +48,13 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="mt-4">
-          {failed ? (
-            <BrowserListingFallback kind="trending" category="all" generatedAt={generatedAt} />
+          {failure === "cooldown" ? <ErrorState /> : failure === "retry" ? (
+            <BrowserListingFallback
+              kind="trending"
+              category="all"
+              generatedAt={generatedAt}
+              allowDirect={config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
+            />
           ) : (
             <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />
           )}

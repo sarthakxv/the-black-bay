@@ -20,10 +20,12 @@ export interface TorrentDetail extends TorrentSummary {
   descrHtml: string;
 }
 
+const infoHashSchema = z.string().regex(/^[a-f0-9]{40}$/i);
+
 export const torrentSummaryJsonSchema = z.object({
   id: z.number(),
   name: z.string(),
-  infoHash: z.string(),
+  infoHash: infoHashSchema,
   category: z.number(),
   seeders: z.number(),
   leechers: z.number(),
@@ -44,21 +46,27 @@ export const listingPayloadSchema = z.array(z.unknown());
 // One coercion-based schema absorbs both upstream type profiles:
 // q.php sends numeric fields as strings, t.php/precompiled send real numbers.
 const summarySchema = z.object({
-  id: z.coerce.number(),
+  id: z.coerce.number().int().nonnegative(),
   name: z.string(),
-  info_hash: z.string(),
+  info_hash: infoHashSchema,
   category: z.coerce.number(),
   seeders: z.coerce.number(),
   leechers: z.coerce.number(),
   size: z.coerce.number(),
   num_files: z.coerce.number(),
-  added: z.coerce.number(),
+  added: z.coerce.number().min(0).max(8_640_000_000_000),
   username: z.string(),
   status: z.string().optional(),
   imdb: z.string().nullish(),
 });
 
-export const detailSchema = summarySchema.extend({ descr: z.string() });
+const missingTorrentIdSchema = z.object({ id: z.union([z.literal(0), z.literal("0")]) });
+
+export const detailPayloadSchema = z.union([
+  missingTorrentIdSchema.transform(() => null),
+  z.object({ error: z.string().trim().regex(/^(?:torrent )?not found[.!]?$/i) }).transform(() => null),
+  summarySchema.extend({ descr: z.string() }),
+]);
 
 type RawSummary = z.infer<typeof summarySchema>;
 
@@ -79,32 +87,40 @@ export function toSummary(raw: RawSummary): TorrentSummary {
   };
 }
 
-function parseSummaries(payload: unknown[]): TorrentSummary[] {
+/** Normalize a raw apibay listing array, including precompiled browser responses. */
+export function listingsFromPayload(payload: unknown): TorrentSummary[] {
+  const rows = listingPayloadSchema.parse(payload);
   // Per-row safeParse: one malformed upstream row must not destroy the listing.
   const summaries: TorrentSummary[] = [];
-  for (const item of payload) {
+  let hasSentinel = false;
+  for (const item of rows) {
+    if (missingTorrentIdSchema.safeParse(item).success) {
+      hasSentinel = true;
+      continue;
+    }
     const parsed = summarySchema.safeParse(item);
-    if (parsed.success) summaries.push(toSummary(parsed.data));
+    if (parsed.success && parsed.data.id > 0) summaries.push(toSummary(parsed.data));
   }
+  if (rows.length && !summaries.length && !hasSentinel) throw new Error("Invalid torrent listing payload");
   return summaries;
 }
 
-/** Normalize a raw apibay listing array. Used by the browser fallback when CORS allows precompiled JSON. */
-export function listingsFromPayload(payload: unknown): TorrentSummary[] {
-  return parseSummaries(listingPayloadSchema.parse(payload));
+export function parseTorrentId(raw: string | null): number | undefined {
+  if (raw === null || !/^\d+$/.test(raw)) return undefined;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }
 
-export function isSentinelRow(summary: TorrentSummary): boolean {
-  // Smoke test quirk #1: q.php returns a fake row instead of [] on no results.
-  return summary.id === 0 || summary.name === "No results returned";
-}
-
-export function buildMagnetUri(torrent: Pick<TorrentSummary, "infoHash" | "name">): string {
+export function buildMagnetUri(
+  torrent: Pick<TorrentSummary, "infoHash" | "name">,
+  magnetTrackers: readonly string[] = config.magnetTrackers,
+): string {
   // Manual encoding, not URLSearchParams: magnets conventionally use %20,
   // while URLSearchParams would emit '+' for spaces in dn.
   // xt is literal urn:btih:{hash}; dn and tr use encodeURIComponent.
-  const trackers = config.magnetTrackers
+  const trackers = magnetTrackers
     .map((tracker) => `&tr=${encodeURIComponent(tracker)}`)
     .join("");
-  return `magnet:?xt=urn:btih:${torrent.infoHash}&dn=${encodeURIComponent(torrent.name)}${trackers}`;
+  const displayName = encodeURIComponent(torrent.name.toWellFormed());
+  return `magnet:?xt=urn:btih:${encodeURIComponent(torrent.infoHash)}&dn=${displayName}${trackers}`;
 }

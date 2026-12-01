@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BrowserListingFallback } from "@/components/browser-listing-fallback";
+import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
 import { search, type TorrentSummary } from "@/lib/apibay";
+import { isUpstreamCoolingDown } from "@/lib/http";
 import { logger } from "@/lib/logger";
 import { searchSeo, toMetadata } from "@/lib/seo";
 
@@ -40,27 +42,28 @@ export default async function SearchPage({ searchParams }: Props) {
   if (!query) redirect("/");
 
   let results: TorrentSummary[] = [];
-  let failed = false;
+  let failure: "retry" | "cooldown" | undefined;
   try {
     results = await search(query, category);
   } catch (error) {
     log.error("search failed", error);
-    failed = true;
+    failure = isUpstreamCoolingDown(error) ? "cooldown" : "retry";
   }
   return (
     <div>
       <SearchBar defaultQuery={query} defaultCategory={category} />
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
         <h1 className="text-[22px] font-semibold text-balance">Results for “{query}”</h1>
-        {failed ? null : (
+        {failure ? null : (
           <span className="text-[11px] tabular-nums text-muted-foreground">
             {results.length} {results.length === 1 ? "result" : "results"}
           </span>
         )}
       </div>
-      {failed ? (
+      {failure === "cooldown" ? <ErrorState /> : failure === "retry" ? (
         <div className="mt-4">
           <BrowserListingFallback
+            key={`${category}:${query}`}
             kind="search"
             category={category}
             generatedAt={generatedAt}

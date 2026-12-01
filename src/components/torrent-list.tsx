@@ -38,9 +38,10 @@ export function TorrentList({
     () => filterTorrents(torrents, keyword, tags),
     [torrents, keyword, tags],
   );
-  const sorted = useMemo(() => sortTorrents(filtered, sort), [filtered, sort]);
-  const paginated = paginationBase ? paginate(sorted, page) : null;
-  const visible = paginated?.items ?? sorted;
+  const sortable = variant === "results";
+  const ordered = useMemo(() => sortable ? sortTorrents(filtered, sort) : filtered, [filtered, sort, sortable]);
+  const paginated = paginationBase ? paginate(ordered, page) : null;
+  const visible = paginated?.items ?? ordered;
   const originalRankById = useMemo(
     () => new Map(torrents.map((torrent, index) => [torrent.id, index + 1])),
     [torrents],
@@ -140,8 +141,8 @@ export function TorrentList({
             variant={variant}
             generatedAt={generatedAt}
             magnetById={magnetById}
-            sort={sort}
-            onSort={(key) => setSort((current) => toggleTorrentSort(current, key))}
+            sort={sortable ? sort : undefined}
+            onSort={sortable ? (key) => setSort((current) => toggleTorrentSort(current, key)) : undefined}
             originalRankById={originalRankById}
           />
           {paginationBase && paginated ? (

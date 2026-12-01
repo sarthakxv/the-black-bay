@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { CopyMagnetButton, CopyTextButton } from "@/components/copy-magnet-button";
 import { DescriptionDisclosure } from "@/components/description-disclosure";
-import { buildMagnetUri, type TorrentDetail } from "@/lib/torrent-model";
+import type { TorrentDetail } from "@/lib/torrent-model";
 import {
   categoryLeafLabel,
   categoryParentCode,
@@ -22,8 +22,7 @@ function MetadataRow({ label, children }: { label: string; children: React.React
   );
 }
 
-export function TorrentDetailContent({ detail }: { detail: TorrentDetail }) {
-  const magnet = buildMagnetUri(detail);
+export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail; magnet: string }) {
   const parsed = parseRelease(detail.name);
   const tags = formatReleaseTags(parsed);
   const displayName = parsed.title;

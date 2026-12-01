@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildMagnetUri, details, listingsFromPayload, search, top100, type TorrentSummary } from "./apibay";
+import { buildMagnetUri, details, isTorrentNotFound, listingsFromPayload, search, top100, type TorrentSummary } from "./apibay";
+import { parseTorrentId } from "./torrent-model";
 
 // q.php shape: numeric fields as STRINGS (smoke test quirk #3)
 const stringRow = {
@@ -114,6 +115,11 @@ describe("listingsFromPayload", () => {
   it("rejects non-array payloads", () => {
     expect(() => listingsFromPayload({ error: true })).toThrow();
   });
+
+  it("distinguishes an empty sentinel from a listing with no usable rows", () => {
+    expect(listingsFromPayload([{ id: "0" }])).toEqual([]);
+    expect(() => listingsFromPayload([{ ...numericRow, info_hash: "invalid" }])).toThrow("Invalid torrent listing payload");
+  });
 });
 
 describe("top100", () => {
@@ -161,6 +167,26 @@ describe("details", () => {
     const detail = await details(nullImdbId);
     expect(detail.imdb).toBeUndefined();
     expect(detail.descrHtml).toBe("<p>Details</p>");
+  });
+
+  it.each([{ id: "0" }, { error: "Torrent not found" }])("recognizes a missing torrent payload %#", async (payload) => {
+    stubFetchOnce(payload);
+    const failure = await details(77777777).catch((error: unknown) => error);
+    expect(isTorrentNotFound(failure)).toBe(true);
+  });
+
+  it("rejects details for a different torrent ID", async () => {
+    stubFetchOnce({ ...numericRow, id: 77777777, descr: "fixture" });
+    await expect(details(77777778)).rejects.toThrow("Upstream returned the wrong torrent");
+  });
+});
+
+describe("parseTorrentId", () => {
+  it("accepts a positive integer and rejects prefixes and unsafe integers", () => {
+    expect(parseTorrentId("123")).toBe(123);
+    for (const invalid of [null, "0", "-1", "12abc", "1e2", "123.0", "9007199254740992"]) {
+      expect(parseTorrentId(invalid)).toBeUndefined();
+    }
   });
 });
 
