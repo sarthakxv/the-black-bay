@@ -32,8 +32,11 @@ export function parseSiteUrl(value: string | undefined, fallback = DEFAULT_SITE_
   }
 }
 
+const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const defaultSiteUrl = parseSiteUrl(vercelProductionHost ? `https://${vercelProductionHost}` : undefined);
+
 export const config = {
-  siteUrl: parseSiteUrl(process.env.SITE_URL),
+  siteUrl: parseSiteUrl(process.env.SITE_URL, defaultSiteUrl),
   apibayBaseUrl: process.env.APIBAY_BASE_URL || "https://apibay.org",
   apiTimeoutMs: intEnv("API_TIMEOUT_MS", 8000),
   apiRetries: intEnv("API_RETRIES", 2),

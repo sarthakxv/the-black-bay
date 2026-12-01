@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SITE_URL, parseSiteUrl } from "./config";
 
 describe("parseSiteUrl", () => {
@@ -16,4 +16,20 @@ describe("parseSiteUrl", () => {
     expect(parseSiteUrl("not a url")).toBe(DEFAULT_SITE_URL);
     expect(parseSiteUrl("localhost:3000")).toBe(DEFAULT_SITE_URL);
   });
+});
+
+it.each([
+  [undefined, "https://bay.vercel.app"],
+  ["invalid", "https://bay.vercel.app"],
+  ["https://bay.example", "https://bay.example"],
+])("resolves SITE_URL %s on Vercel", async (siteUrl, expected) => {
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "bay.vercel.app");
+  vi.stubEnv("SITE_URL", siteUrl);
+  vi.resetModules();
+  try {
+    const { config } = await import("./config");
+    expect(config.siteUrl).toBe(expected);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
