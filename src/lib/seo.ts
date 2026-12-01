@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ALL_CATEGORY, categoryLabel, categoryLeafLabel } from "./categories";
 import { formatDate, formatSize } from "./format";
 import { parseRelease } from "./release-parser";
@@ -108,17 +109,27 @@ export function notFoundSeo(): PageSeo {
   };
 }
 
-export function toMetadata(seo: PageSeo): {
-  title: string | { absolute: string };
-  description: string;
-  robots: typeof LAN_ROBOTS;
-  alternates?: { canonical: string };
-} {
+export function toMetadata(seo: PageSeo): Metadata {
   return {
     title: seo.titleAbsolute ? { absolute: seo.title } : seo.title,
     description: seo.description,
     robots: seo.robots,
     ...(seo.canonicalPath !== undefined ? { alternates: { canonical: seo.canonicalPath } } : {}),
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      url: seo.canonicalPath,
+      images: [
+        {
+          url: "/og-image.jpg",
+          width: 1200,
+          height: 630,
+          type: "image/jpeg",
+          alt: "theblackbay. A quiet, fast index for torrent discovery. A rocky bay seen from above.",
+        },
+      ],
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 
