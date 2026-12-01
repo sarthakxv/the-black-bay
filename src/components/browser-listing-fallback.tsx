@@ -5,12 +5,9 @@ import { ErrorState } from "@/components/error-state";
 import { IndexLoading } from "@/components/index-loading";
 import { TorrentList } from "@/components/torrent-list";
 import { TorrentTable } from "@/components/torrent-table";
-import { DEFAULT_APIBAY_BASE_URL } from "@/lib/config";
-import { BROWSER_PROXY_OPTIONS, fetchJson, isUpstreamCoolingDown } from "@/lib/http";
+import { BROWSER_PROXY_OPTIONS, fetchJson } from "@/lib/http";
 import {
   buildMagnetUri,
-  listingPayloadSchema,
-  listingsFromPayload,
   torrentSummaryJsonSchema,
   type TorrentSummary,
 } from "@/lib/torrent-model";
@@ -20,13 +17,11 @@ type Props =
       kind: "trending";
       category: number | "all";
       generatedAt: number;
-      allowDirect: boolean;
     }
   | {
       kind: "top";
       category: number | "all";
       generatedAt: number;
-      allowDirect: boolean;
       magnetTrackers: string[];
     }
   | {
@@ -43,29 +38,15 @@ type State =
   | { status: "success"; torrents: TorrentSummary[] }
   | { status: "error" };
 
-async function loadTop(category: number | "all", allowDirect: boolean, signal: AbortSignal): Promise<TorrentSummary[]> {
-  if (allowDirect) {
-    try {
-      const payload = await fetchJson(
-        `${DEFAULT_APIBAY_BASE_URL}/precompiled/data_top100_${category}.json`,
-        listingPayloadSchema,
-        { signal, timeoutMs: 4_000, retries: 0 },
-      );
-      return listingsFromPayload(payload);
-    } catch (error) {
-      if (signal.aborted || isUpstreamCoolingDown(error)) throw error;
-      // Use the same-origin proxy when the CORS fetch fails or runs out of time.
-    }
-  }
-
-  return fetchJson(`/api/apibay/top?category=${category}`, torrentSummaryJsonSchema.array(), {
+function loadTop(category: number | "all", signal: AbortSignal): Promise<TorrentSummary[]> {
+  return fetchJson(`/api/torrents/top?category=${category}`, torrentSummaryJsonSchema.array(), {
     ...BROWSER_PROXY_OPTIONS, signal,
   });
 }
 
 function loadSearch(query: string, category: number, signal: AbortSignal): Promise<TorrentSummary[]> {
   return fetchJson(
-    `/api/apibay/search?q=${encodeURIComponent(query)}&cat=${category}`,
+    `/api/torrents/search?q=${encodeURIComponent(query)}&cat=${category}`,
     torrentSummaryJsonSchema.array(),
     { ...BROWSER_PROXY_OPTIONS, signal },
   );
@@ -75,14 +56,13 @@ export function BrowserListingFallback(props: Props) {
   const [state, setState] = useState<State>({ status: "loading" });
   const { category, generatedAt, kind } = props;
   const query = props.kind === "search" ? props.query : "";
-  const allowDirect = props.kind !== "search" && props.allowDirect;
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const request = kind === "search"
       ? loadSearch(query, category, signal)
-      : loadTop(category, allowDirect, signal);
+      : loadTop(category, signal);
 
     request.then(
       (torrents) => {
@@ -94,7 +74,7 @@ export function BrowserListingFallback(props: Props) {
     );
 
     return () => controller.abort();
-  }, [allowDirect, category, kind, query]);
+  }, [category, kind, query]);
 
   if (state.status === "loading") {
     return <IndexLoading className="border-y border-rule" retrying />;

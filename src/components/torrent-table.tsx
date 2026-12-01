@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowDown, ExternalLink, Magnet } from "lucide-react";
+import { ArrowDown, Magnet } from "lucide-react";
 import { CopyTextButton } from "@/components/copy-magnet-button";
 import {
   Table,
@@ -15,8 +15,7 @@ import {
 import { categoryLeafLabel } from "@/lib/categories";
 import { formatDateLong, formatReleaseTags, formatRelativeAge, formatSize } from "@/lib/format";
 import { parseRelease } from "@/lib/release-parser";
-import type { TorrentSummary } from "@/lib/apibay";
-import type { TorrentId } from "@/lib/torrent-model";
+import type { TorrentSummary } from "@/lib/torrent-model";
 import type { TorrentSort, TorrentSortKey } from "@/lib/sort-torrents";
 import { cn } from "@/lib/utils";
 
@@ -79,17 +78,6 @@ function RowActions({ torrent, magnet, compact = false }: { torrent: TorrentSumm
         <Magnet className="size-3.5" strokeWidth={1.75} />
       </a>
       <CopyTextButton text={magnet} label={`Copy magnet for ${torrent.name}`} compact />
-      {torrent.imdb ? (
-        <a
-          href={`https://www.imdb.com/title/${torrent.imdb}/`}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open IMDb for ${torrent.name}`}
-          className="flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
-        >
-          <ExternalLink className="size-3.5" strokeWidth={1.75} />
-        </a>
-      ) : null}
     </div>
   );
 }
@@ -106,10 +94,10 @@ export function TorrentTable({
   torrents: TorrentSummary[];
   variant?: TableVariant;
   generatedAt: number;
-  magnetById?: Record<TorrentId, string>;
+  magnetById?: Record<string, string>;
   sort?: TorrentSort;
   onSort?: (key: TorrentSortKey) => void;
-  originalRankById?: ReadonlyMap<TorrentId, number>;
+  originalRankById?: ReadonlyMap<string, number>;
 }) {
   const sortable = sort !== undefined && onSort !== undefined;
   const ranked = variant === "trending" || variant === "ranking";

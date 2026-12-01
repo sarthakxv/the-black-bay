@@ -49,7 +49,7 @@ describe("fetchJson", () => {
     const delayFn = vi.fn(instantDelay);
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(fetchJson("https://x.test/q.php", schema, { ...options, delayFn })).resolves.toEqual({ ok: true });
+    await expect(fetchJson("https://x.test/search", schema, { ...options, delayFn })).resolves.toEqual({ ok: true });
     expect(delayFn).toHaveBeenCalledExactlyOnceWith(2_000);
   });
 
@@ -59,7 +59,7 @@ describe("fetchJson", () => {
     const fetchMock = vi.fn(async () => jsonResponse({}, 503, { "Retry-After": "60" }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(fetchJson("https://x.test/q.php", schema, options)).rejects.toMatchObject({
+    await expect(fetchJson("https://x.test/search", schema, options)).rejects.toMatchObject({
       status: 503, retryAt: now + 60_000,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -95,16 +95,16 @@ describe("fetchJson", () => {
   it("rejects responses over the byte limit before JSON parsing", async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchJson("https://x.test/q.php?test=fixture", schema, { ...options, maxBytes: 8 }))
-      .rejects.toThrow(/^response too large for \/q\.php$/);
+    await expect(fetchJson("https://x.test/search?test=fixture", schema, { ...options, maxBytes: 8 }))
+      .rejects.toThrow(/^response too large for \/search$/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("omits request query values and nested errors from network failures", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("detail from transport"); }));
-    const failure = await fetchJson("https://x.test/q.php?q=fixture", schema, { ...options, retries: 0 })
+    const failure = await fetchJson("https://x.test/search?q=fixture", schema, { ...options, retries: 0 })
       .catch((error: unknown) => error);
-    expect(failure).toMatchObject({ message: "network error for /q.php" });
+    expect(failure).toMatchObject({ message: "network error for /search" });
     expect(failure).not.toHaveProperty("cause");
   });
 

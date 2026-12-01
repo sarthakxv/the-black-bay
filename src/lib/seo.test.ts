@@ -80,9 +80,10 @@ describe("topSeo", () => {
 
 describe("torrentSeo", () => {
   it("uses the parsed release title and a category-size-date description", () => {
+    const id = "AB".repeat(20);
     expect(
       torrentSeo({
-        id: 42,
+        id,
         name: "Dune.Part.Two.2024.2160p.BluRay.x265-GROUP",
         category: 207,
         sizeBytes: 3654957056,
@@ -92,13 +93,13 @@ describe("torrentSeo", () => {
       title: "Dune Part Two",
       description: "HD Movies · 3.4 GB · 2024-03-15",
       robots: LAN_ROBOTS,
-      canonicalPath: "/torrent/42",
+      canonicalPath: `/torrent/${id}`,
     });
   });
 
   it("truncates a long release title", () => {
     const seo = torrentSeo({
-      id: 1,
+      id: "A".repeat(40),
       name: `${"Word ".repeat(30)}2024.1080p.WEB-DL.x264-GRP`,
       category: 201,
       sizeBytes: 1024,

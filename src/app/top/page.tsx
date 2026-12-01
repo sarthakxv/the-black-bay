@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { TopPageContent } from "@/components/top-page-content";
-import { top100, type TorrentSummary } from "@/lib/apibay";
+import { top100 } from "@/lib/knaben";
+import type { TorrentSummary } from "@/lib/torrent-model";
 import { isUpstreamCoolingDown } from "@/lib/http";
 import { logger } from "@/lib/logger";
 import { toMetadata, topSeo } from "@/lib/seo";
 
-const log = logger.child("apibay");
+const log = logger.child("knaben");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";

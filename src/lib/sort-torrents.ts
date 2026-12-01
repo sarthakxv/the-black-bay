@@ -1,4 +1,4 @@
-import type { TorrentSummary } from "./apibay";
+import type { TorrentSummary } from "./torrent-model";
 
 export type TorrentSortKey = "size" | "seeders";
 export type TorrentSortDirection = "asc" | "desc";

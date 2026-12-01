@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TorrentSummary } from "./apibay";
+import type { TorrentSummary } from "./torrent-model";
 import {
   DEFAULT_TORRENT_SORT,
   sortTorrents,
@@ -12,17 +12,16 @@ function torrent(
   sizeBytes: number,
   seeders: number,
 ): TorrentSummary {
+  const infoHash = String(id).padStart(40, "0");
   return {
-    id,
+    id: infoHash,
     name: `Torrent ${id}`,
-    infoHash: `HASH${id}`,
+    infoHash,
     category: 100,
     seeders,
     leechers: 0,
     sizeBytes,
-    numFiles: 1,
     addedUnix: 0,
-    username: "tester",
   };
 }
 
@@ -51,20 +50,20 @@ describe("sortTorrents", () => {
   ];
 
   it("sorts seeders numerically in either direction", () => {
-    expect(sortTorrents(torrents, DEFAULT_TORRENT_SORT).map(({ id }) => id)).toEqual([2, 3, 1]);
-    expect(sortTorrents(torrents, { key: "seeders", direction: "asc" }).map(({ id }) => id)).toEqual([1, 3, 2]);
+    expect(sortTorrents(torrents, DEFAULT_TORRENT_SORT)).toEqual([torrents[1], torrents[2], torrents[0]]);
+    expect(sortTorrents(torrents, { key: "seeders", direction: "asc" })).toEqual([torrents[0], torrents[2], torrents[1]]);
   });
 
   it("sorts sizeBytes numerically in either direction", () => {
-    expect(sortTorrents(torrents, { key: "size", direction: "desc" }).map(({ id }) => id)).toEqual([1, 3, 2]);
-    expect(sortTorrents(torrents, { key: "size", direction: "asc" }).map(({ id }) => id)).toEqual([2, 3, 1]);
+    expect(sortTorrents(torrents, { key: "size", direction: "desc" })).toEqual([torrents[0], torrents[2], torrents[1]]);
+    expect(sortTorrents(torrents, { key: "size", direction: "asc" })).toEqual([torrents[1], torrents[2], torrents[0]]);
   });
 
   it("preserves source order for ties without mutating the input", () => {
     const tied = [torrent(1, 100, 10), torrent(2, 200, 10), torrent(3, 300, 10)];
     const original = [...tied];
 
-    expect(sortTorrents(tied, DEFAULT_TORRENT_SORT).map(({ id }) => id)).toEqual([1, 2, 3]);
+    expect(sortTorrents(tied, DEFAULT_TORRENT_SORT)).toEqual(original);
     expect(tied).toEqual(original);
   });
 });

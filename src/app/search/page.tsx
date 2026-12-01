@@ -5,12 +5,13 @@ import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
 import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
-import { search, type TorrentSummary } from "@/lib/apibay";
 import { isUpstreamCoolingDown } from "@/lib/http";
+import { search } from "@/lib/knaben";
 import { logger } from "@/lib/logger";
 import { searchSeo, toMetadata } from "@/lib/seo";
+import type { TorrentSummary } from "@/lib/torrent-model";
 
-const log = logger.child("apibay");
+const log = logger.child("knaben");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";

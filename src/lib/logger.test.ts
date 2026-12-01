@@ -30,11 +30,11 @@ afterEach(() => {
 describe("createLogger", () => {
   it("logs error at the default level via console.error with a scope prefix", () => {
     const spies = spyConsole();
-    const log = createLogger({ scope: "apibay/search" });
+    const log = createLogger({ scope: "knaben/search" });
 
     log.error("upstream failed");
 
-    expect(spies.error).toHaveBeenCalledWith("[apibay/search] upstream failed");
+    expect(spies.error).toHaveBeenCalledWith("[knaben/search] upstream failed");
     expect(spies.warn).not.toHaveBeenCalled();
   });
 
@@ -81,11 +81,11 @@ describe("createLogger", () => {
 
   it("child loggers concatenate scope prefixes", () => {
     const spies = spyConsole();
-    const log = createLogger({ scope: "apibay" }).child("search");
+    const log = createLogger({ scope: "knaben" }).child("search");
 
     log.error("failed");
 
-    expect(spies.error).toHaveBeenCalledWith("[apibay/search] failed");
+    expect(spies.error).toHaveBeenCalledWith("[knaben/search] failed");
   });
 
   it("omits the prefix when there is no scope", () => {

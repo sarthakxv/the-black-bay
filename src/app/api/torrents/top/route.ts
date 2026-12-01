@@ -1,4 +1,4 @@
-import { top100 } from "@/lib/apibay";
+import { top100 } from "@/lib/knaben";
 import { isValidCategory } from "@/lib/categories";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   try {
     return Response.json(await top100(category), { headers: NOINDEX_HEADERS });
   } catch (error) {
-    logger.child("apibay/top").error("upstream failed", error);
+    logger.child("knaben/top").error("upstream failed", error);
     return upstreamErrorResponse(error);
   }
 }

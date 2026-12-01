@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { CopyMagnetButton, CopyTextButton } from "@/components/copy-magnet-button";
 import { DescriptionDisclosure } from "@/components/description-disclosure";
 import type { TorrentDetail } from "@/lib/torrent-model";
@@ -30,15 +30,11 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
   const parentLabel = categoryParentLabel(detail.category);
   const childLabel = categoryLeafLabel(detail.category);
   const added = formatDateLong(detail.addedUnix);
-  const uploader = detail.username ?? "—";
-  const fileCount = detail.numFiles === undefined ? "—" : numberFormat.format(detail.numFiles);
   const stats = [
     { label: "Seeders", value: numberFormat.format(detail.seeders), tone: "text-seed" },
     { label: "Leechers", value: numberFormat.format(detail.leechers), tone: "text-leech" },
     { label: "Size", value: formatSize(detail.sizeBytes) },
     { label: "Added", value: added },
-    { label: "Uploader", value: uploader },
-    { label: "Contents", value: detail.numFiles === undefined ? fileCount : `${fileCount} ${detail.numFiles === 1 ? "file" : "files"}` },
     { label: "Category", value: childLabel },
   ];
 
@@ -59,24 +55,6 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
         <p className={`text-[13px] text-muted-foreground text-pretty ${tags ? "mt-1" : "mt-2"}`}>
           {childLabel} · {formatSize(detail.sizeBytes)} · {added}
         </p>
-        <div className="mt-3 flex min-h-6 flex-wrap items-center gap-2 text-[11px]">
-          {detail.status ? (
-            <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-seed-soft px-2 font-medium text-seed">
-              <ShieldCheck className="size-3.5" strokeWidth={1.75} />
-              {detail.status}
-            </span>
-          ) : null}
-          {detail.imdb ? (
-            <a
-              href={`https://www.imdb.com/title/${detail.imdb}/`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-6 items-center gap-1.5 rounded-md bg-secondary px-2 text-muted-foreground transition-colors duration-150 hover:text-foreground"
-            >
-              IMDb <span className="font-mono">{detail.imdb}</span>
-            </a>
-          ) : null}
-        </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <CopyMagnetButton magnet={magnet} />
           <a
@@ -89,7 +67,7 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
         </div>
       </header>
 
-      <dl className="mt-8 grid grid-cols-2 border-y border-rule py-4 sm:grid-cols-3 lg:grid-cols-7">
+      <dl className="mt-8 grid grid-cols-2 border-y border-rule py-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((stat, index) => (
           <div
             key={stat.label}
@@ -111,18 +89,11 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
               <span className="block break-all font-mono text-[11px] leading-5">{detail.name}</span>
             </MetadataRow>
             <MetadataRow label="Category">{parentLabel} / {childLabel}</MetadataRow>
-            <MetadataRow label="Uploader">{uploader}</MetadataRow>
             <MetadataRow label="Added">
               {detail.addedUnix === undefined ? added : <time dateTime={new Date(detail.addedUnix * 1000).toISOString()}>{added}</time>}
             </MetadataRow>
-            <MetadataRow label="File count">{fileCount}</MetadataRow>
           </dl>
           <dl>
-            {typeof detail.id === "number" ? (
-              <MetadataRow label="Torrent ID"><span className="font-mono tabular-nums">{detail.id}</span></MetadataRow>
-            ) : null}
-            <MetadataRow label="IMDb">{detail.imdb ?? "—"}</MetadataRow>
-            <MetadataRow label="Status">{detail.status ?? (typeof detail.id === "number" ? "Standard" : "—")}</MetadataRow>
             <MetadataRow label="Swarm total">
               <span className="tabular-nums">{numberFormat.format(detail.seeders + detail.leechers)} peers</span>
             </MetadataRow>

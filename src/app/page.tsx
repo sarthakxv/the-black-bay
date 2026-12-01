@@ -5,13 +5,13 @@ import { CategoryNav } from "@/components/category-nav";
 import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentTable } from "@/components/torrent-table";
-import { top100, type TorrentSummary } from "@/lib/apibay";
-import { config, DEFAULT_APIBAY_BASE_URL } from "@/lib/config";
 import { isUpstreamCoolingDown } from "@/lib/http";
+import { top100 } from "@/lib/knaben";
 import { logger } from "@/lib/logger";
 import { homeSeo, toMetadata } from "@/lib/seo";
+import type { TorrentSummary } from "@/lib/torrent-model";
 
-const log = logger.child("apibay");
+const log = logger.child("knaben");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -53,7 +53,6 @@ export default async function HomePage() {
               kind="trending"
               category="all"
               generatedAt={generatedAt}
-              allowDirect={config.torrentSource === "apibay" && config.apibayBaseUrl === DEFAULT_APIBAY_BASE_URL}
             />
           ) : (
             <TorrentTable torrents={previews} variant="trending" generatedAt={generatedAt} />

@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { BrowserDetailFallback } from "@/components/browser-detail-fallback";
 import { ErrorState } from "@/components/error-state";
 import { TorrentDetailContent } from "@/components/torrent-detail-content";
-import { details, isTorrentNotFound, type TorrentDetail } from "@/lib/apibay";
+import { details, isTorrentNotFound } from "@/lib/knaben";
 import { config } from "@/lib/config";
 import { isUpstreamCoolingDown } from "@/lib/http";
 import { logger } from "@/lib/logger";
 import { DEFAULT_DESCRIPTION, LAN_ROBOTS, toMetadata, torrentSeo } from "@/lib/seo";
-import { buildMagnetUri, parseTorrentId } from "@/lib/torrent-model";
+import { buildMagnetUri, parseTorrentId, type TorrentDetail } from "@/lib/torrent-model";
 
-const log = logger.child("apibay");
+const log = logger.child("knaben");
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
