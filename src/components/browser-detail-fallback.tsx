@@ -14,7 +14,11 @@ type State =
   | { status: "not-found" }
   | { status: "error" };
 
-export function BrowserDetailFallback({ id, magnetTrackers }: { id: string; magnetTrackers: string[] }) {
+export function BrowserDetailFallback({ id, magnetTrackers, webtorUrl }: {
+  id: string;
+  magnetTrackers: string[];
+  webtorUrl?: string;
+}) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
@@ -48,5 +52,5 @@ export function BrowserDetailFallback({ id, magnetTrackers }: { id: string; magn
     );
   }
 
-  return <TorrentDetailContent detail={state.detail} magnet={buildMagnetUri(state.detail, magnetTrackers)} />;
+  return <TorrentDetailContent detail={state.detail} magnet={buildMagnetUri(state.detail, magnetTrackers)} webtorUrl={webtorUrl} />;
 }

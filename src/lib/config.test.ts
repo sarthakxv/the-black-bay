@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_SITE_URL, parseSiteUrl } from "./config";
+import { DEFAULT_SITE_URL, parseSiteUrl, parseWebtorUrl } from "./config";
 
 describe("parseSiteUrl", () => {
   it("returns the fallback when the value is missing or blank", () => {
@@ -16,6 +16,17 @@ describe("parseSiteUrl", () => {
     expect(parseSiteUrl("not a url")).toBe(DEFAULT_SITE_URL);
     expect(parseSiteUrl("localhost:3000")).toBe(DEFAULT_SITE_URL);
   });
+});
+
+describe("parseWebtorUrl", () => {
+  it.each(["http://localhost:8080/", "https://webtor.home.arpa"])("accepts the Webtor origin %s", (url) => {
+    expect(parseWebtorUrl(url)).toBe(new URL(url).origin);
+  });
+
+  it.each([undefined, "", "webtor:8080", "https://webtor.io", "https://user:pass@webtor.lan", "https://webtor.lan/embed"])(
+    "disables streaming for %s",
+    (url) => expect(parseWebtorUrl(url)).toBeUndefined(),
+  );
 });
 
 it.each([

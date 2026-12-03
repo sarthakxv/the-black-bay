@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { CopyMagnetButton, CopyTextButton } from "@/components/copy-magnet-button";
 import { DescriptionDisclosure } from "@/components/description-disclosure";
+import { TorrentPlayer } from "@/components/torrent-player";
 import type { TorrentDetail } from "@/lib/torrent-model";
 import {
   categoryLeafLabel,
@@ -22,7 +23,11 @@ function MetadataRow({ label, children }: { label: string; children: React.React
   );
 }
 
-export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail; magnet: string }) {
+export function TorrentDetailContent({ detail, magnet, webtorUrl }: {
+  detail: TorrentDetail;
+  magnet: string;
+  webtorUrl?: string;
+}) {
   const parsed = parseRelease(detail.name);
   const tags = formatReleaseTags(parsed);
   const displayName = parsed.title;
@@ -30,16 +35,13 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
   const parentLabel = categoryParentLabel(detail.category);
   const childLabel = categoryLeafLabel(detail.category);
   const added = formatDateLong(detail.addedUnix);
-  const stats = [
-    { label: "Seeders", value: numberFormat.format(detail.seeders), tone: "text-seed" },
-    { label: "Leechers", value: numberFormat.format(detail.leechers), tone: "text-leech" },
-    { label: "Size", value: formatSize(detail.sizeBytes) },
-    { label: "Added", value: added },
-    { label: "Category", value: childLabel },
+  const swarm = [
+    { label: "Seeders", value: detail.seeders, tone: "text-seed" },
+    { label: "Leechers", value: detail.leechers, tone: "text-leech" },
   ];
 
   return (
-    <article>
+    <article className="mx-auto w-full max-w-[1200px]">
       <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <ArrowLeft className="size-3.5" strokeWidth={1.75} />
         <Link href={parentCode === 0 ? "/top" : `/top/${parentCode}`} className="hover:text-foreground hover:underline hover:underline-offset-4">
@@ -50,50 +52,52 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
       </nav>
 
       <header className="max-w-5xl">
-        <h1 className="break-words text-[28px] font-bold leading-[1.2] text-balance">{displayName}</h1>
+        <h1 className="break-words text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">{displayName}</h1>
         {tags ? <p className="mt-2 text-[12px] text-muted-foreground text-pretty">{tags}</p> : null}
         <p className={`text-[13px] text-muted-foreground text-pretty ${tags ? "mt-1" : "mt-2"}`}>
           {childLabel} · {formatSize(detail.sizeBytes)} · {added}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <CopyMagnetButton magnet={magnet} />
-          <a
-            href={magnet}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-rule-strong bg-card px-3.5 text-[12px] font-medium transition-colors duration-150 hover:bg-accent"
-          >
-            Open magnet
-            <ArrowUpRight className="size-3.5" strokeWidth={1.75} />
-          </a>
-        </div>
       </header>
 
-      <dl className="mt-8 grid grid-cols-2 border-y border-rule py-4 sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map((stat, index) => (
-          <div
-            key={stat.label}
-            className={`min-w-0 px-3 py-2 first:pl-0 lg:border-r lg:border-rule lg:py-0 lg:last:border-r-0 ${index % 2 === 0 ? "max-sm:pl-0" : ""}`}
-          >
-            <dd className={`truncate text-[15px] font-medium tabular-nums ${stat.tone ?? ""}`} title={stat.value}>
-              {stat.value}
-            </dd>
-            <dt className="mt-1 text-[9px] font-medium uppercase text-muted-foreground">{stat.label}</dt>
-          </div>
-        ))}
-      </dl>
+      <div className={`mt-6 grid items-start gap-5 lg:gap-6 ${webtorUrl ? "lg:grid-cols-[minmax(0,1fr)_312px]" : "sm:max-w-sm"}`}>
+        {webtorUrl ? <TorrentPlayer key={detail.infoHash} hash={detail.infoHash} baseUrl={webtorUrl} magnet={magnet} title={displayName} /> : null}
 
-      <section className="mt-8">
-        <h2 className="section-kicker">Details</h2>
-        <div className="mt-3 grid gap-x-10 lg:grid-cols-2">
+        <section className="rounded-lg border border-rule bg-card p-4 sm:p-5">
+          <h2 className="text-sm font-semibold">Torrent access</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <CopyMagnetButton magnet={magnet} />
+            <a
+              href={magnet}
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-rule-strong bg-card px-3.5 text-xs font-medium transition-colors duration-150 hover:bg-accent"
+            >
+              Open magnet
+              <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+            </a>
+          </div>
+          <dl className="mt-5 grid grid-cols-2 divide-x divide-rule border-t border-rule pt-4">
+            {swarm.map(({ label, value, tone }) => (
+              <div key={label} className="min-w-0 last:pl-4">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${tone}`}>{numberFormat.format(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+
+      <section className="mt-8 border-t border-rule pt-5">
+        <h2 className="text-sm font-semibold">Details</h2>
+        <div className="mt-2 grid gap-x-10 lg:grid-cols-2">
           <dl>
             <MetadataRow label="Release name">
               <span className="block break-all font-mono text-[11px] leading-5">{detail.name}</span>
             </MetadataRow>
             <MetadataRow label="Category">{parentLabel} / {childLabel}</MetadataRow>
+          </dl>
+          <dl>
             <MetadataRow label="Added">
               {detail.addedUnix === undefined ? added : <time dateTime={new Date(detail.addedUnix * 1000).toISOString()}>{added}</time>}
             </MetadataRow>
-          </dl>
-          <dl>
             <MetadataRow label="Swarm total">
               <span className="tabular-nums">{numberFormat.format(detail.seeders + detail.leechers)} peers</span>
             </MetadataRow>
@@ -111,7 +115,7 @@ export function TorrentDetailContent({ detail, magnet }: { detail: TorrentDetail
       </section>
 
       <section className="mt-8 border-t border-rule pt-6">
-        <h2 className="section-kicker mb-3">Description</h2>
+        <h2 className="mb-3 text-sm font-semibold">Description</h2>
         {detail.descrHtml ? (
           <DescriptionDisclosure html={detail.descrHtml} />
         ) : (

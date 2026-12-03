@@ -9,6 +9,7 @@ import { isUpstreamCoolingDown } from "@/lib/http";
 import { logger } from "@/lib/logger";
 import { DEFAULT_DESCRIPTION, LAN_ROBOTS, toMetadata, torrentSeo } from "@/lib/seo";
 import { buildMagnetUri, parseTorrentId, type TorrentDetail } from "@/lib/torrent-model";
+import { webtorPlaybackUrl } from "@/lib/webtor";
 
 const log = logger.child("knaben");
 
@@ -47,8 +48,8 @@ export default async function TorrentDetailPage({ params }: Props) {
     if (isTorrentNotFound(error)) notFound();
     log.error("details failed", error);
     if (isUpstreamCoolingDown(error)) return <ErrorState />;
-    return <BrowserDetailFallback key={id} id={id} magnetTrackers={config.magnetTrackers} />;
+    return <BrowserDetailFallback key={id} id={id} magnetTrackers={config.magnetTrackers} webtorUrl={webtorPlaybackUrl} />;
   }
 
-  return <TorrentDetailContent detail={detail} magnet={buildMagnetUri(detail)} />;
+  return <TorrentDetailContent detail={detail} magnet={buildMagnetUri(detail)} webtorUrl={webtorPlaybackUrl} />;
 }

@@ -32,11 +32,22 @@ export function parseSiteUrl(value: string | undefined, fallback = DEFAULT_SITE_
   }
 }
 
+export function parseWebtorUrl(value: string | undefined): string | undefined {
+  const address = parseSiteUrl(value, "");
+  if (!address) return undefined;
+
+  const url = new URL(address);
+  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return undefined;
+  if (url.hostname === "webtor.io" || url.hostname === "www.webtor.io") return undefined;
+  return url.origin;
+}
+
 const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const defaultSiteUrl = parseSiteUrl(vercelProductionHost ? `https://${vercelProductionHost}` : undefined);
 
 export const config = {
   siteUrl: parseSiteUrl(process.env.SITE_URL, defaultSiteUrl),
+  webtorUrl: parseWebtorUrl(process.env.WEBTOR_URL),
   apiTimeoutMs: Math.max(1, Math.min(15_000, intEnv("API_TIMEOUT_MS", 8000))),
   apiRetries: Math.max(0, Math.min(3, intEnv("API_RETRIES", 2))),
   cacheTtlListingsMs: intEnv("CACHE_TTL_LISTINGS_MS", 600_000),
