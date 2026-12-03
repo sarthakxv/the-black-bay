@@ -7,12 +7,12 @@ LAN-only torrent listing site for search, Top 100, and detail pages. Knaben v2 s
 ## Commands
 
 ```bash
-npm run dev        # next dev --turbopack
-npm run build      # next build --turbopack
-npm run lint       # eslint
-npx tsc --noEmit   # typecheck
-npm test           # vitest run
-npx vitest run src/lib/knaben.test.ts   # single file
+pnpm dev                # next dev --turbopack
+pnpm build              # next build --turbopack
+pnpm lint               # eslint
+pnpm exec tsc --noEmit  # typecheck
+pnpm test               # vitest run
+pnpm exec vitest run src/lib/knaben.test.ts   # single file
 ```
 
 Test convention: unit tests live next to source as `*.test.ts` (`src/**/*.test.ts`), node environment. The `lib/` layer is pure and covered by tests; UI is verified by build + manual dev-server smoke checks, not tests.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { AppHeader } from "@/components/app-header";
 import { config } from "@/lib/config";
 import { DEFAULT_DESCRIPTION, LAN_ROBOTS, SITE_NAME } from "@/lib/seo";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <AppHeader />
         <main id="main-content" className="page-shell flex flex-1 flex-col py-7 sm:py-8 lg:pb-16">{children}</main>
+        <Analytics />
       </body>
     </html>
   );

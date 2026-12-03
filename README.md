@@ -4,21 +4,23 @@ LAN-only torrent listing site for search, Top 100 browse, and detail pages. The 
 
 ## Setup
 
+Use Node.js 22 LTS (22.12 or newer) and pnpm 10.33.2.
+
 ```bash
-npm install
+pnpm install
 cp .env.example .env
-npm run dev
+pnpm dev
 ```
 
 Open http://localhost:3000.
 
 ## Production on a LAN
 
-Use Node.js 22 LTS (22.12 or newer). Run `npm ci`, copy `.env.example` to `.env`, and set `SITE_URL` to the origin clients will use, such as `http://192.168.1.25:3000`. Build after configuring the environment.
+Run `pnpm install --frozen-lockfile`, copy `.env.example` to `.env`, and set `SITE_URL` to the origin clients will use, such as `http://192.168.1.25:3000`. Build after configuring the environment.
 
 ```bash
-npm run build
-npm start -- --hostname 192.168.1.25
+pnpm build
+pnpm start --hostname 192.168.1.25
 ```
 
 Replace the example address with the server's LAN address. Limit port 3000 to trusted subnets with the host firewall. For a LAN reverse proxy, bind Next.js to `127.0.0.1` and set `SITE_URL` to the proxy's HTTPS origin. HTTPS lets clients use the browser's clipboard API.
@@ -37,8 +39,8 @@ For local HTTP playback, use the same hostname for both apps. For example, with 
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Dev server (Turbopack) |
-| `npm run build` | Production build |
-| `npm start` | Serve the production build |
-| `npm test` | Unit tests (Vitest) |
-| `npm run lint` | ESLint |
+| `pnpm dev` | Dev server (Turbopack) |
+| `pnpm build` | Production build |
+| `pnpm start` | Serve the production build |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm lint` | ESLint |
