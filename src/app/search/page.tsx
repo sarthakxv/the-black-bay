@@ -4,7 +4,7 @@ import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
-import { isValidCategory, ALL_CATEGORY } from "@/lib/categories";
+import { parseCategory } from "@/lib/categories";
 import { isUpstreamCoolingDown } from "@/lib/http";
 import { search } from "@/lib/knaben";
 import { logger } from "@/lib/logger";
@@ -26,21 +26,30 @@ function firstString(value: string | string[] | undefined): string | undefined {
 
 function parseSearchParams(params: { [key: string]: string | string[] | undefined }) {
   const query = firstString(params.q)?.trim() ?? "";
-  const rawCat = firstString(params.cat);
-  const parsedCat = rawCat !== undefined ? Number.parseInt(rawCat, 10) : Number.NaN;
-  const category = isValidCategory(parsedCat) ? parsedCat : ALL_CATEGORY;
+  const category = parseCategory(firstString(params.cat) ?? "0");
   const page = Number.parseInt(firstString(params.page) ?? "", 10) || 1;
   return { query, category, page };
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return toMetadata(searchSeo(parseSearchParams(await searchParams)));
+  const params = parseSearchParams(await searchParams);
+  if (params.category === undefined) return { title: "Category unavailable" };
+  return toMetadata(searchSeo({ ...params, category: params.category }));
 }
 
 export default async function SearchPage({ searchParams }: Props) {
   const generatedAt = Date.now();
   const { query, category, page: requestedPage } = parseSearchParams(await searchParams);
   if (!query) redirect("/");
+  if (category === undefined) {
+    return (
+      <div>
+        <SearchBar defaultQuery={query} />
+        <h1 className="mt-8 text-[22px] font-semibold">Category unavailable</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Choose another category and search again.</p>
+      </div>
+    );
+  }
 
   let results: TorrentSummary[] = [];
   let failure: "retry" | "cooldown" | undefined;

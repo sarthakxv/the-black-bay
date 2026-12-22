@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { TopPageContent } from "@/components/top-page-content";
-import { ALL_CATEGORY, categoryLabel, isValidCategory } from "@/lib/categories";
+import { ALL_CATEGORY, categoryLabel, parseCategory } from "@/lib/categories";
 import { top100 } from "@/lib/knaben";
 import type { TorrentSummary } from "@/lib/torrent-model";
 import { isUpstreamCoolingDown } from "@/lib/http";
@@ -16,9 +17,9 @@ interface Props {
   params: Promise<{ category: string }>;
 }
 
-function parseCategoryParam(raw: string): number | undefined {
-  const code = Number.parseInt(raw, 10);
-  if (!Number.isInteger(code) || !isValidCategory(code) || code === ALL_CATEGORY) return undefined;
+function parseCategoryParam(raw: string): number {
+  const code = parseCategory(raw);
+  if (code === undefined || code === ALL_CATEGORY) notFound();
   return code;
 }
 
@@ -34,7 +35,7 @@ export default async function TopCategoryPage({ params }: Props) {
   let torrents: TorrentSummary[] = [];
   let failure: "retry" | "cooldown" | undefined;
   try {
-    torrents = await top100(code ?? "all");
+    torrents = await top100(code);
   } catch (error) {
     log.error("top100 failed", error);
     failure = isUpstreamCoolingDown(error) ? "cooldown" : "retry";
@@ -42,7 +43,7 @@ export default async function TopCategoryPage({ params }: Props) {
 
   return (
     <TopPageContent
-      title={code === undefined ? "All categories" : categoryLabel(code)}
+      title={categoryLabel(code)}
       torrents={torrents}
       activeCode={code}
       failure={failure}

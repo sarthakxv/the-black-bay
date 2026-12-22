@@ -1,5 +1,5 @@
 import { top100 } from "@/lib/knaben";
-import { isValidCategory } from "@/lib/categories";
+import { parseCategory } from "@/lib/categories";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
 import { upstreamErrorResponse } from "../upstream-error";
@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("category") ?? "all";
-  const category = raw === "all" ? "all" : Number.parseInt(raw, 10);
-  if (category !== "all" && !isValidCategory(category)) {
+  const category = raw === "all" ? "all" : parseCategory(raw);
+  if (category === undefined) {
     return Response.json({ error: "invalid category" }, { status: 400, headers: NOINDEX_HEADERS });
   }
 
