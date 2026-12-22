@@ -13,6 +13,10 @@ const resourceSchema = z.object({ id: z.string(), file: fileSchema.nullish() });
 const listSchema = z.object({ items: z.array(fileSchema).nullable(), items_count: z.number().int().nonnegative() });
 const cache = new TTLCache<TorrentFile[]>();
 const PAGE_SIZE = 100;
+// Leave room for the JSON response before Vercel Edge's 25-second first-byte limit.
+const LOOKUP_TIMEOUT_MS = 20_000;
+
+export class WebtorTimeoutError extends Error {}
 
 const apiKey = process.env.WEBTOR_API_KEY?.trim();
 export const webtorPlaybackUrl = apiKey ? config.webtorUrl : undefined;
@@ -39,21 +43,26 @@ function torrentFile({ path, media_format, size }: z.infer<typeof fileSchema>): 
 
 export async function lookupTorrentFiles(baseUrl: string, key: string, hash: string): Promise<TorrentFile[]> {
   const headers = { Authorization: `Bearer ${key}`, Accept: "application/json" };
-  const signal = AbortSignal.timeout(180_000);
+  const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
 
   async function request(path: string, init?: RequestInit) {
-    const response = await fetch(`${baseUrl}/api/v1/${path}`, {
-      ...init,
-      headers: { ...headers, ...init?.headers },
-      signal,
-      cache: "no-store",
-      redirect: "error",
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`Webtor returned HTTP ${response.status}`);
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/${path}`, {
+        ...init,
+        headers: { ...headers, ...init?.headers },
+        signal,
+        cache: "no-store",
+        redirect: "error",
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`Webtor returned HTTP ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      if (signal.aborted) throw new WebtorTimeoutError("Webtor lookup timed out");
+      throw error;
     }
-    return response.json();
   }
 
   const resource = resourceSchema.parse(await request("resource/", {

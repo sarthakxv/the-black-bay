@@ -52,3 +52,23 @@ describe("lookupTorrentFiles", () => {
     await expect(lookupTorrentFiles(baseUrl, "test-key", hash)).rejects.toThrow("HTTP 503");
   });
 });
+
+it("shares one 20-second deadline across resource and listing calls", async () => {
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ id: hash }))
+    .mockImplementationOnce(async () => {
+      controller.abort();
+      throw controller.signal.reason;
+    });
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await expect(lookupTorrentFiles(baseUrl, "test-key", hash)).rejects.toThrow("Webtor lookup timed out");
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(20_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, options] of fetch.mock.calls) expect(options.signal).toBe(controller.signal);
+  } finally {
+    timeout.mockRestore();
+  }
+});

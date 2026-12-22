@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { NOINDEX_HEADERS } from "@/lib/seo";
 import { infoHashSchema } from "@/lib/torrent-model";
-import { torrentFiles, webtorPlaybackUrl } from "@/lib/webtor";
+import { torrentFiles, webtorPlaybackUrl, WebtorTimeoutError } from "@/lib/webtor";
 
 export const runtime = "edge";
 
@@ -19,7 +19,10 @@ export async function POST(request: Request) {
 
   try {
     return Response.json({ files: await torrentFiles(body.data.id.toUpperCase()) }, { headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof WebtorTimeoutError) {
+      return Response.json({ error: "File lookup timed out" }, { status: 504, headers });
+    }
     return Response.json({ error: "Could not read the torrent's files" }, { status: 502, headers });
   }
 }

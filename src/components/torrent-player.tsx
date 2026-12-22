@@ -117,7 +117,7 @@ function WebtorFrame({ baseUrl, magnet, path, title, onError }: {
 
 export function TorrentPlayer({ baseUrl, hash, magnet, title }: { baseUrl: string; hash: string; magnet: string; title: string }) {
   const [status, setStatus] = useState<"idle" | "open" | "error">("idle");
-  const [lookup, setLookup] = useState<"idle" | "checking" | "done" | "error">("idle");
+  const [lookup, setLookup] = useState<"idle" | "checking" | "done" | "error" | "timeout">("idle");
   const [expanded, setExpanded] = useState(false);
   const [files, setFiles] = useState<TorrentFile[]>([]);
   const [selectedPath, setSelectedPath] = useState("");
@@ -149,21 +149,26 @@ export function TorrentPlayer({ baseUrl, hash, magnet, title }: { baseUrl: strin
     if (lookupRequest.current) return;
     const controller = new AbortController();
     lookupRequest.current = controller;
+    const timeout = AbortSignal.timeout(24_000);
     setLookup("checking");
     try {
       const response = await fetch("/api/torrents/videos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: hash }),
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, timeout]),
       });
+      if (response.status === 504) {
+        setLookup("timeout");
+        return;
+      }
       if (!response.ok) throw new Error("File lookup failed");
       const { files }: { files: TorrentFile[] } = await response.json();
       if (controller.signal.aborted) return;
       setFiles(files);
       setLookup("done");
     } catch {
-      if (!controller.signal.aborted) setLookup("error");
+      if (!controller.signal.aborted) setLookup(timeout.aborted ? "timeout" : "error");
     } finally {
       lookupRequest.current = null;
     }
@@ -236,9 +241,11 @@ export function TorrentPlayer({ baseUrl, hash, magnet, title }: { baseUrl: strin
                 <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" /> Fetching torrent metadata…
               </p>
             ) : null}
-            {lookup === "error" ? (
+            {lookup === "error" || lookup === "timeout" ? (
               <>
-                <p role="alert" className="text-sm text-muted-foreground">Webtor couldn’t read the file list.</p>
+                <p role="alert" className="text-sm text-muted-foreground">
+                  {lookup === "timeout" ? "File lookup timed out. Try again or use the magnet link." : "Webtor couldn’t read the file list."}
+                </p>
                 <Button type="button" size="sm" variant="outline" onClick={() => {
                   disclosure.current?.focus();
                   void browseFiles();
