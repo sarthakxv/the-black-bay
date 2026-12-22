@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isBlocked } from "./blocklist";
 import { TTLCache } from "./cache";
 import { ALL_CATEGORY, categoryParentCode } from "./categories";
 import { config } from "./config";
@@ -78,7 +79,7 @@ function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: st
     if (!parsed.success) continue;
     validRows += 1;
     const { hash, title, categoryId, seeders, peers, bytes, date, description } = parsed.data;
-    if (!hash) continue;
+    if (!hash || isBlocked(hash)) continue;
     const infoHash = hash.toUpperCase();
     if (rows.has(infoHash)) continue;
 
@@ -146,6 +147,7 @@ export async function top100(category: number | "all" = "all"): Promise<TorrentS
 }
 
 export async function details(id: string): Promise<TorrentDetail> {
+  if (isBlocked(id)) throw new ApiError("Torrent not found", 404);
   return detailCache.withCache(id, config.cacheTtlDetailsMs, async () => {
     const params = new URLSearchParams({ q: id, sf: "hash", s: "10", dead: "", xxx: "" });
     const { hits } = await request("/v2/search", params);

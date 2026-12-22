@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isBlocked } from "@/lib/blocklist";
 import { NOINDEX_HEADERS } from "@/lib/seo";
 import { infoHashSchema } from "@/lib/torrent-model";
 import { torrentFiles, webtorPlaybackUrl, WebtorTimeoutError } from "@/lib/webtor";
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid torrent ID" }, { status: 400, headers });
+  if (isBlocked(body.data.id)) return Response.json({ error: "Torrent not found" }, { status: 404, headers });
   if (!webtorPlaybackUrl) return Response.json({ error: "Video lookup is unavailable" }, { status: 503, headers });
 
   try {
