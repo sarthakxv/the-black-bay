@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { GET as getTorrentDetail } from "../app/api/torrents/detail/route";
 import { details, search, top100 } from "./knaben";
@@ -68,7 +69,7 @@ it("returns not found if there is no exact info hash match", async () => {
 
 it("rejects old numeric detail IDs before querying upstream", async () => {
   const { fetchMock } = stubHits([hit]);
-  const response = await getTorrentDetail(new Request("http://localhost/api/torrents/detail?id=123456"));
+  const response = await getTorrentDetail(new NextRequest("http://localhost/api/torrents/detail?id=123456"));
   expect(response.status).toBe(400);
   expect(fetchMock).not.toHaveBeenCalled();
 });

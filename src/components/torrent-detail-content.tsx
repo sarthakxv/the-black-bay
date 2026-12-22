@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { CopyMagnetButton, CopyTextButton } from "@/components/copy-magnet-button";
 import { DescriptionDisclosure } from "@/components/description-disclosure";
+import { TorrentBackButton } from "@/components/torrent-back-button";
 import { TorrentPlayer } from "@/components/torrent-player";
 import type { TorrentDetail } from "@/lib/torrent-model";
 import {
@@ -32,6 +33,7 @@ export function TorrentDetailContent({ detail, magnet, webtorUrl }: {
   const tags = formatReleaseTags(parsed);
   const displayName = parsed.title;
   const parentCode = categoryParentCode(detail.category);
+  const parentHref = parentCode === 0 ? "/top" : `/top/${parentCode}`;
   const parentLabel = categoryParentLabel(detail.category);
   const childLabel = categoryLeafLabel(detail.category);
   const added = formatDateLong(detail.addedUnix);
@@ -43,8 +45,9 @@ export function TorrentDetailContent({ detail, magnet, webtorUrl }: {
   return (
     <article className="mx-auto w-full max-w-[1200px]">
       <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <ArrowLeft className="size-3.5" strokeWidth={1.75} />
-        <Link href={parentCode === 0 ? "/top" : `/top/${parentCode}`} className="hover:text-foreground hover:underline hover:underline-offset-4">
+        <TorrentBackButton fallbackHref={parentHref} />
+        <span aria-hidden="true">·</span>
+        <Link href={parentHref} className="hover:text-foreground hover:underline hover:underline-offset-4">
           {parentLabel}
         </Link>
         <span aria-hidden="true">/</span>

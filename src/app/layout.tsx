@@ -1,5 +1,8 @@
+import { cookies } from "next/headers";
+import { adultEnabled } from "@/lib/content-preference";
+import { ContentProvider } from "@/components/content-preference";
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
+import { PrivateAnalytics } from "@/components/private-analytics";
 import { AppHeader } from "@/components/app-header";
 import { config } from "@/lib/config";
 import { DEFAULT_DESCRIPTION, LAN_ROBOTS, SITE_NAME } from "@/lib/seo";
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
   robots: LAN_ROBOTS,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -26,9 +29,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Skip to content
         </a>
-        <AppHeader />
-        <main id="main-content" className="page-shell flex flex-1 flex-col py-7 sm:py-8 lg:pb-16">{children}</main>
-        <Analytics />
+        <ContentProvider enabled={adultEnabled(await cookies())}>
+          <AppHeader />
+          <main id="main-content" className="page-shell flex flex-1 flex-col py-7 sm:py-8 lg:pb-16">{children}</main>
+        </ContentProvider>
+        <PrivateAnalytics />
       </body>
     </html>
   );

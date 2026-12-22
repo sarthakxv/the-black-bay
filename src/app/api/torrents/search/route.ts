@@ -1,5 +1,7 @@
+import type { NextRequest } from "next/server";
+import { adultEnabled } from "@/lib/content-preference";
 import { search } from "@/lib/knaben";
-import { ALL_CATEGORY, isValidCategory } from "@/lib/categories";
+import { isAdultCategory, parseCategory } from "@/lib/categories";
 import { logger } from "@/lib/logger";
 import { NOINDEX_HEADERS } from "@/lib/seo";
 import { upstreamErrorResponse } from "../upstream-error";
@@ -7,13 +9,19 @@ import { upstreamErrorResponse } from "../upstream-error";
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q")?.trim() ?? "";
   if (!query) return Response.json({ error: "missing q" }, { status: 400, headers: NOINDEX_HEADERS });
 
-  const rawCat = Number.parseInt(searchParams.get("cat") ?? "", 10);
-  const category = isValidCategory(rawCat) ? rawCat : ALL_CATEGORY;
+  const category = parseCategory(searchParams.get("cat") ?? "0");
+  if (category === undefined) {
+    return Response.json({ error: "invalid category" }, { status: 400, headers: NOINDEX_HEADERS });
+  }
+
+  if (isAdultCategory(category) && !adultEnabled(request.cookies)) {
+    return Response.json({ error: "Category unavailable" }, { status: 403, headers: NOINDEX_HEADERS });
+  }
 
   try {
     return Response.json(await search(query, category), { headers: NOINDEX_HEADERS });

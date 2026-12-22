@@ -149,6 +149,6 @@ describe("toMetadata", () => {
 
 describe("NOINDEX_HEADERS", () => {
   it("sets X-Robots-Tag for JSON API responses", () => {
-    expect(NOINDEX_HEADERS).toEqual({ "X-Robots-Tag": "noindex" });
+    expect(NOINDEX_HEADERS).toEqual({ "X-Robots-Tag": "noindex", "Cache-Control": "private, no-store" });
   });
 });
