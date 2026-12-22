@@ -1,3 +1,7 @@
+"use client";
+
+import { useContext } from "react";
+import { AdultContentContext } from "./content-preference";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ALL_CATEGORY, CATEGORY_GROUPS } from "@/lib/categories";
@@ -5,6 +9,7 @@ import { ALL_CATEGORY, CATEGORY_GROUPS } from "@/lib/categories";
 const NAV_CATEGORY_CODES = [200, 100, 300, 400, 600, 500];
 
 export function CategoryNav({ activeCode }: { activeCode?: number }) {
+  const adult = useContext(AdultContentContext);
   const isActive = (code: number) => (activeCode ?? ALL_CATEGORY) === code;
   return (
     <nav aria-label="Torrent categories" className="overflow-x-auto border-b border-rule">
@@ -19,7 +24,7 @@ export function CategoryNav({ activeCode }: { activeCode?: number }) {
         >
           All
         </Link>
-        {NAV_CATEGORY_CODES.map((code) => CATEGORY_GROUPS.find((group) => group.code === code)).map((group) => group ? (
+        {NAV_CATEGORY_CODES.filter(code => adult || code !== 500).map((code) => CATEGORY_GROUPS.find((group) => group.code === code)).map((group) => group ? (
           <Link
             key={group.code}
             href={`/top/${group.code}`}

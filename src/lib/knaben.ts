@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isBlocked } from "./blocklist";
 import { TTLCache } from "./cache";
-import { ALL_CATEGORY, categoryParentCode } from "./categories";
+import { ALL_CATEGORY, isAdultCategory } from "./categories";
 import { config } from "./config";
 import { ApiError, fetchJson } from "./http";
 import { sanitizeDescription } from "./sanitize";
@@ -54,7 +54,7 @@ function knabenListingParams(category: number | "all"): URLSearchParams | undefi
   const mapped = categoryMap.get(category);
   if (!mapped) return undefined;
   params.set("c", mapped.join(","));
-  if (categoryParentCode(category) === 500) params.set("xxx", "");
+  if (isAdultCategory(category)) params.set("xxx", "");
   return params;
 }
 
@@ -71,8 +71,10 @@ const rowSchema = z.object({
 
 const knabenPayloadSchema = z.object({ hits: z.array(z.unknown()) });
 
-function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: string }[] {
+function knabenRows(hits: unknown[], allowAdult: boolean): { summary: TorrentSummary; description: string }[] {
   const rows = new Map<string, { summary: TorrentSummary; description: string }>();
+  // A mixed-category or duplicate hit can flag a hash even when the first label is benign.
+  const restricted = new Set<string>();
   let validRows = 0;
   for (const hit of hits) {
     const parsed = rowSchema.safeParse(hit);
@@ -81,18 +83,25 @@ function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: st
     const { hash, title, categoryId, seeders, peers, bytes, date, description } = parsed.data;
     if (!hash || isBlocked(hash)) continue;
     const infoHash = hash.toUpperCase();
-    if (rows.has(infoHash)) continue;
+    const adultCodes = categoryId.filter(code => code >= 5_000_000 && code < 6_000_000);
+    const adult = adultCodes.length > 0;
+    if (adult && !allowAdult) {
+      restricted.add(infoHash);
+      rows.delete(infoHash);
+    }
+    if (restricted.has(infoHash) || rows.has(infoHash)) continue;
 
     const added = Date.parse(date ?? "");
-    const subcategories = categoryId.filter((code) => code % 1_000_000 !== 0);
-    const category = [...subcategories, ...categoryId]
+    const codes = adult ? adultCodes : categoryId;
+    const subcategories = codes.filter((code) => code % 1_000_000 !== 0);
+    const category = [...subcategories, ...codes]
       .map((code) => listingCategories.get(code)).find((code) => code !== undefined);
     rows.set(infoHash, {
       summary: {
         id: infoHash,
         name: title,
         infoHash,
-        category: category ?? 699,
+        category: category ?? (adult ? 500 : 699),
         seeders: seeders ?? 0,
         leechers: peers ?? 0,
         sizeBytes: bytes ?? 0,
@@ -107,12 +116,13 @@ function knabenRows(hits: unknown[]): { summary: TorrentSummary; description: st
 
 let cooldown: ApiError | undefined;
 
-async function request(path: string, params: URLSearchParams) {
+async function request(path: string, params: URLSearchParams, forPlayback = false) {
   if (cooldown?.retryAt && cooldown.retryAt > Date.now()) throw cooldown;
   try {
     return await fetchJson(`${KNABEN_BASE_URL}${path}?${params}`, knabenPayloadSchema, {
-      timeoutMs: config.apiTimeoutMs,
-      retries: config.apiRetries,
+      // File lookup needs the remaining 20 seconds of the Edge response window.
+      timeoutMs: forPlayback ? Math.min(3_000, config.apiTimeoutMs) : config.apiTimeoutMs,
+      retries: forPlayback ? 0 : config.apiRetries,
     });
   } catch (error) {
     if (error instanceof ApiError && (error.retryAt ?? 0) > (cooldown?.retryAt ?? Date.now())) {
@@ -133,7 +143,7 @@ export async function search(query: string, category: number = ALL_CATEGORY): Pr
     params.set("q", query);
     params.set("dead", "");
     const { hits } = await request("/v2/search", params);
-    return knabenRows(hits).map(({ summary }) => summary);
+    return knabenRows(hits, isAdultCategory(category)).map(({ summary }) => summary);
   });
 }
 
@@ -142,16 +152,20 @@ export async function top100(category: number | "all" = "all"): Promise<TorrentS
     const params = knabenListingParams(category);
     if (!params) return [];
     const { hits } = await request("/v2/browse", params);
-    return knabenRows(hits).slice(0, 100).map(({ summary }) => summary);
+    return knabenRows(hits, isAdultCategory(category)).slice(0, 100).map(({ summary }) => summary);
   });
 }
 
-export async function details(id: string): Promise<TorrentDetail> {
+export async function details(
+  id: string,
+  { allowAdult = false, forPlayback = false }: { allowAdult?: boolean; forPlayback?: boolean } = {},
+): Promise<TorrentDetail> {
   if (isBlocked(id)) throw new ApiError("Torrent not found", 404);
-  return detailCache.withCache(id, config.cacheTtlDetailsMs, async () => {
-    const params = new URLSearchParams({ q: id, sf: "hash", s: "10", dead: "", xxx: "" });
-    const { hits } = await request("/v2/search", params);
-    const row = knabenRows(hits).find(({ summary }) => summary.infoHash === id);
+  return detailCache.withCache(`${allowAdult}:${forPlayback}:${id}`, config.cacheTtlDetailsMs, async () => {
+    const params = new URLSearchParams({ q: id, sf: "hash", s: "10", dead: "" });
+    if (allowAdult) params.set("xxx", "");
+    const { hits } = await request("/v2/search", params, forPlayback);
+    const row = knabenRows(hits, allowAdult).find(({ summary }) => summary.infoHash === id);
     if (!row) throw new ApiError("Torrent not found", 404);
     return { ...row.summary, descrHtml: sanitizeDescription(row.description) };
   }, (error) => !isTorrentNotFound(error));

@@ -119,6 +119,10 @@ export function categoryParentLabel(code: number): string {
   return group?.name ?? "Unknown";
 }
 
+export function isAdultCategory(code: number | "all"): boolean {
+  return code !== "all" && categoryParentCode(code) === 500;
+}
+
 export function categoryParentCode(code: number): number {
   if (code === ALL_CATEGORY) return ALL_CATEGORY;
   const group = CATEGORY_GROUPS.find(

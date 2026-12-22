@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { ContentPreference } from "@/components/content-preference";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/utils";
 
@@ -39,11 +40,11 @@ export function AppHeader() {
   return (
     <header className="h-12 border-b border-rule bg-card">
       <div className="page-shell flex h-full items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-[18px] font-bold text-foreground">
+        <Link href="/" className="flex items-center gap-1 text-[15px] sm:gap-2 sm:text-[18px] font-bold text-foreground">
           <Image src="/icon.png" alt="" width={28} height={28} loading="eager" unoptimized />
           theblackbay
         </Link>
-        <nav aria-label="Primary navigation" className="flex h-full items-center gap-3 sm:gap-6">
+        <nav aria-label="Primary navigation" className="flex h-full items-center gap-1 sm:gap-6">
           <Link
             href="/"
             aria-current={browseActive ? "page" : undefined}
@@ -74,6 +75,7 @@ export function AppHeader() {
               <Search className="size-3.5 sm:hidden" strokeWidth={1.75} />
               <span className="hidden sm:inline">⌘K</span>
             </button>
+            <ContentPreference />
             <ThemeSwitcher />
           </div>
         </nav>

@@ -6,7 +6,7 @@ import { parseRelease } from "./release-parser";
 export const SITE_NAME = "theblackbay";
 export const DEFAULT_DESCRIPTION = "A quiet, fast index for torrent discovery.";
 export const LAN_ROBOTS = { index: false, follow: false } as const;
-export const NOINDEX_HEADERS = { "X-Robots-Tag": "noindex" } as const;
+export const NOINDEX_HEADERS = { "X-Robots-Tag": "noindex", "Cache-Control": "private, no-store" } as const;
 
 const TITLE_MAX = 60;
 

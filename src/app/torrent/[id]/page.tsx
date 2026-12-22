@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { adultEnabled } from "@/lib/content-preference";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrowserDetailFallback } from "@/components/browser-detail-fallback";
@@ -25,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (id === undefined) notFound();
 
   try {
-    return toMetadata(torrentSeo(await details(id)));
+    return toMetadata(torrentSeo(await details(id, { allowAdult: adultEnabled(await cookies()) })));
   } catch (error) {
     if (isTorrentNotFound(error)) notFound();
     return toMetadata({
@@ -43,7 +45,7 @@ export default async function TorrentDetailPage({ params }: Props) {
 
   let detail: TorrentDetail;
   try {
-    detail = await details(id);
+    detail = await details(id, { allowAdult: adultEnabled(await cookies()) });
   } catch (error) {
     if (isTorrentNotFound(error)) notFound();
     log.error("details failed", error);

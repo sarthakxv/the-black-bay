@@ -1,10 +1,12 @@
+import { cookies } from "next/headers";
+import { adultEnabled } from "@/lib/content-preference";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BrowserListingFallback } from "@/components/browser-listing-fallback";
 import { ErrorState } from "@/components/error-state";
 import { SearchBar } from "@/components/search-bar";
 import { TorrentList } from "@/components/torrent-list";
-import { parseCategory } from "@/lib/categories";
+import { isAdultCategory, parseCategory } from "@/lib/categories";
 import { isUpstreamCoolingDown } from "@/lib/http";
 import { search } from "@/lib/knaben";
 import { logger } from "@/lib/logger";
@@ -24,22 +26,25 @@ function firstString(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function parseSearchParams(params: { [key: string]: string | string[] | undefined }) {
+async function parseSearchParams(params: { [key: string]: string | string[] | undefined }) {
   const query = firstString(params.q)?.trim() ?? "";
   const category = parseCategory(firstString(params.cat) ?? "0");
   const page = Number.parseInt(firstString(params.page) ?? "", 10) || 1;
+  if (category !== undefined && isAdultCategory(category) && !adultEnabled(await cookies())) {
+    return { query, category: undefined, page };
+  }
   return { query, category, page };
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const params = parseSearchParams(await searchParams);
+  const params = await parseSearchParams(await searchParams);
   if (params.category === undefined) return { title: "Category unavailable" };
   return toMetadata(searchSeo({ ...params, category: params.category }));
 }
 
 export default async function SearchPage({ searchParams }: Props) {
   const generatedAt = Date.now();
-  const { query, category, page: requestedPage } = parseSearchParams(await searchParams);
+  const { query, category, page: requestedPage } = await parseSearchParams(await searchParams);
   if (!query) redirect("/");
   if (category === undefined) {
     return (

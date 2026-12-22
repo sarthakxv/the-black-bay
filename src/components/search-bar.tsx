@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { AdultContentContext } from "./content-preference";
+import { useContext, useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { Select } from "radix-ui";
 import { CATEGORY_GROUPS } from "@/lib/categories";
@@ -12,6 +13,7 @@ export function SearchBar({
   defaultQuery?: string;
   defaultCategory?: number;
 }) {
+  const adult = useContext(AdultContentContext);
   const [category, setCategory] = useState(String(defaultCategory));
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function SearchBar({
                 >
                   <Select.ItemText>All categories</Select.ItemText>
                 </Select.Item>
-                {CATEGORY_GROUPS.map((group) => (
+                {CATEGORY_GROUPS.filter(group => adult || group.code !== 500).map((group) => (
                   <Select.Group key={group.code}>
                     <Select.Label className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase text-muted-foreground">
                       {group.name}

@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -23,7 +24,7 @@ it("removes blocked hashes before ranking and caching and denies detail and file
   expect(await top100()).toEqual(results);
   expect(await search("example")).toEqual(results);
   await expect(details(hash.toUpperCase())).rejects.toMatchObject({ status: 404 });
-  const response = await POST(new Request("https://example.org/api/torrents/videos", {
+  const response = await POST(new NextRequest("https://example.org/api/torrents/videos", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: hash }),
   }));
   expect(response.status).toBe(404);
