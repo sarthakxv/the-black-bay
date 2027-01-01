@@ -40,12 +40,13 @@ export function AppHeader() {
   return (
     <header className="h-12 border-b border-rule bg-card">
       <div className="page-shell flex h-full items-center justify-between">
-        <Link href="/" className="flex items-center gap-1 text-[15px] sm:gap-2 sm:text-[18px] font-bold text-foreground">
+        <Link prefetch={false} href="/" className="flex items-center gap-1 text-[15px] sm:gap-2 sm:text-[18px] font-bold text-foreground">
           <Image src="/icon.png" alt="" width={28} height={28} loading="eager" unoptimized />
           theblackbay
         </Link>
         <nav aria-label="Primary navigation" className="flex h-full items-center gap-1 sm:gap-6">
           <Link
+            prefetch={false}
             href="/"
             aria-current={browseActive ? "page" : undefined}
             className={cn(
@@ -56,6 +57,7 @@ export function AppHeader() {
             Browse
           </Link>
           <Link
+            prefetch={false}
             href="/top"
             aria-current={topActive ? "page" : undefined}
             className={cn(

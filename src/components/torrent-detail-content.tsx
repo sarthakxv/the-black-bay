@@ -47,7 +47,7 @@ export function TorrentDetailContent({ detail, magnet, webtorUrl }: {
       <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <TorrentBackButton fallbackHref={parentHref} />
         <span aria-hidden="true">·</span>
-        <Link href={parentHref} className="hover:text-foreground hover:underline hover:underline-offset-4">
+        <Link prefetch={false} href={parentHref} className="hover:text-foreground hover:underline hover:underline-offset-4">
           {parentLabel}
         </Link>
         <span aria-hidden="true">/</span>
