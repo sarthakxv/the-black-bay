@@ -12,7 +12,7 @@ export function Pagination({ base, page, totalPages }: { base: string; page: num
     <nav aria-label="Pagination" className="mt-5 flex items-center justify-between border-t border-rule pt-4 sm:justify-center sm:gap-6">
       {page > 1 ? (
         <Button variant="outline" size="sm" asChild>
-          <Link href={href(base, page - 1)}>Previous</Link>
+          <Link prefetch={false} href={href(base, page - 1)}>Previous</Link>
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled>
@@ -24,7 +24,7 @@ export function Pagination({ base, page, totalPages }: { base: string; page: num
       </span>
       {page < totalPages ? (
         <Button variant="outline" size="sm" asChild>
-          <Link href={href(base, page + 1)}>Next</Link>
+          <Link prefetch={false} href={href(base, page + 1)}>Next</Link>
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled>

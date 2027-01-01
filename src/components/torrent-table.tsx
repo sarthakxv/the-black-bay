@@ -156,6 +156,7 @@ export function TorrentTable({
                 ) : null}
                 <TableCell className="max-w-0 overflow-hidden pr-4">
                   <Link
+                    prefetch={false}
                     href={`/torrent/${torrent.id}`}
                     title={torrent.name}
                     className="block min-w-0 truncate font-medium text-foreground decoration-rule-strong underline-offset-4 hover:underline"
@@ -211,7 +212,7 @@ export function TorrentTable({
                       {String(originalRank.get(torrent.id)).padStart(2, "0")}
                     </span>
                   ) : null}
-                  <Link href={`/torrent/${torrent.id}`} title={torrent.name} className="line-clamp-2 text-[13px] font-medium leading-5 text-pretty">
+                  <Link prefetch={false} href={`/torrent/${torrent.id}`} title={torrent.name} className="line-clamp-2 text-[13px] font-medium leading-5 text-pretty">
                     {parsed.title}
                   </Link>
                 </div>

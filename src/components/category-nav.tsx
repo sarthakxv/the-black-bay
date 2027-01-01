@@ -15,6 +15,7 @@ export function CategoryNav({ activeCode }: { activeCode?: number }) {
     <nav aria-label="Torrent categories" className="overflow-x-auto border-b border-rule">
       <div className="flex min-w-max items-end gap-7 sm:gap-8">
         <Link
+          prefetch={false}
           href="/top"
           aria-current={isActive(ALL_CATEGORY) ? "page" : undefined}
           className={cn(
@@ -26,6 +27,7 @@ export function CategoryNav({ activeCode }: { activeCode?: number }) {
         </Link>
         {NAV_CATEGORY_CODES.filter(code => adult || code !== 500).map((code) => CATEGORY_GROUPS.find((group) => group.code === code)).map((group) => group ? (
           <Link
+            prefetch={false}
             key={group.code}
             href={`/top/${group.code}`}
             aria-current={isActive(group.code) ? "page" : undefined}

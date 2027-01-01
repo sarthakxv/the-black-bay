@@ -43,7 +43,7 @@ export default async function HomePage() {
       <section className="mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="text-[18px] font-semibold text-balance">Trending now</h2>
-          <Link href="/top" className="text-[12px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          <Link prefetch={false} href="/top" className="text-[12px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             View full Top 100 →
           </Link>
         </div>
